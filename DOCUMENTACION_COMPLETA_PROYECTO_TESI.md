@@ -324,6 +324,28 @@ erDiagram
 * Tabla dinámica con filtros por estado y buscador en vivo.
 * Cada fila cuenta con botones de acción para confirmar entrega, reportar rechazo y desplegar la ventana modal de bitácora histórica.
 
+### 9.7 Módulo de Recepción Multimodal por Agencias (Biker, Juquila y BDO)
+La estación logística opera como centro de consolidación para 3 agencias operativas:
+1. **Agencia Biker:** Rutas rápidas urbanas operadas en motocicleta.
+2. **Agencia Juquila:** Rutas foráneas y de alta densidad (ej. Chalco, San Marcos).
+3. **Agencia BDO:** Rutas locales directas en Zoquiapan e Ixtapaluca Centro.
+
+El sistema implementa dos modalidades de ingreso:
+* **Recepción Masiva por Lote:** El Administrador ingresa la recepción diaria por volumen (ej. *"Hoy llegaron 34 paquetes de la agencia Juquila"*), asignándolos inmediatamente a un chofer o resguardándolos en Bodega Central con generación automática de folios secuenciales.
+* **Escaneo Individual de Etiqueta Mercado Libre:** Basado exactamente en el estándar de paquetería de Mercado Libre Fulfillment (Hub SMX2, lote FCD02), capturando código de guía (ej. `47785072515`), etiqueta de ruta (ej. `#DC211_64`), destinatario (`Diego Andrés`), CP y dirección.
+
+### 9.8 Módulo de Bodega Central y Reasignación de Rechazos (Segundo Día / 2do Intento)
+Cuando un repartidor no logra entregar un paquete en su jornada (ej. por cliente ausente o dirección incompleta), el paquete es registrado como `RECHAZADO` y regresa físicamente a Bodega Central.
+Al día siguiente, el Administrador cuenta con un tablero de control para:
+1. Auditar qué paquetes quedaron en bodega y cuál fue el motivo de rechazo registrado.
+2. **Reasignar a Nueva Ruta:** El Administrador decide con un clic qué paquetes salen nuevamente a reparto y a qué chofer se le asignan para su segundo intento.
+3. **Mantener en Bodega o Devolución:** Resguardar paquetes que requieran aclaración de domicilio o devolución definitiva al Cedis Central SMX2.
+
+### 9.9 Alta y Gestión de Personal Exclusiva por el Administrador
+Para garantizar la seguridad y control de la estación, se eliminó el autorregistro público en la pantalla de inicio de sesión. 
+* El acceso al sistema se realiza a través de credenciales oficiales otorgadas por el Administrador.
+* Desde el panel administrativo, el Administrador da de alta a nuevos repartidores definiendo su matrícula (`REP-XXX`), nombre, correo, teléfono, agencia asignada (`Biker`, `Juquila`, `BDO`) y tarifa de comisión unitaria ($18.00 o $20.00 MXN), encriptando su contraseña mediante SHA-256.
+
 ---
 
 ## 10. PORTAL DEL REPARTIDOR Y CÁLCULO DE NÓMINA
