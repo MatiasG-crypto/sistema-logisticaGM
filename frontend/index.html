@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BDO Control Logístico | Paquetería Mercado Libre & Nómina de Repartidores - TESI</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            deep: '#030d15',
+                            card: '#0c2436',
+                            cyan: '#00d2ff',
+                            sky: '#38bdf8',
+                            blue: '#0284c7',
+                            border: 'rgba(255, 255, 255, 0.08)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js CDN para gráficas interactivas -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Hoja de estilos personalizada Dark Teal Glassmorphic -->
+    <link rel="stylesheet" href="css/custom.css">
+</head>
+<body class="antialiased min-h-screen text-slate-200 flex overflow-x-hidden">
+
+    <!-- ======================================================== -->
+    <!-- MODAL DE AUTENTICACIÓN (LOGIN EXCLUSIVO - SIN AUTOREGISTRO) -->
+    <!-- ======================================================== -->
+    <div id="vista-auth" class="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 transition-all duration-300">
+        <div class="glass-panel rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-white/10">
+            <!-- Encabezado con gradiente cian -->
+            <div class="px-6 py-5 bg-gradient-to-r from-sky-900/60 via-cyan-900/40 to-slate-900/80 border-b border-white/10 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-500 to-sky-400 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-cyan-500/30">
+                        <i class="fa-solid fa-truck-fast text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-black text-white tracking-wide">BDO LOGÍSTICA & NÓMINA</h2>
+                        <p class="text-[11px] text-cyan-400 font-medium">TESI • Residencia Profesional 2026</p>
+                    </div>
+                </div>
+                <span class="text-[10px] bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 px-2 py-0.5 rounded-full font-bold">ML TRACK</span>
+            </div>
+
+            <!-- Banner informativo: Acceso controlado -->
+            <div class="px-6 pt-4 pb-1">
+                <div class="p-3 rounded-2xl bg-cyan-950/40 border border-cyan-400/20 flex items-center space-x-3">
+                    <i class="fa-solid fa-shield-halved text-cyan-400 text-lg"></i>
+                    <p class="text-[11px] text-slate-300 leading-tight">
+                        <strong class="text-white">Acceso Institucional Controlado:</strong> Las cuentas de repartidores y operadores son dadas de alta exclusivamente por el <span class="text-cyan-300 font-bold">Administrador de la Estación</span>.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Formulario Iniciar Sesión -->
+            <div id="form-container-login" class="p-6 space-y-4">
+                <form id="form-login" onsubmit="ejecutarLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1.5">Correo o Matrícula de Empleado</label>
+                        <div class="relative">
+                            <i class="fa-regular fa-envelope absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+                            <input type="text" id="login-identificador" required placeholder="admin@bdo.com.mx o REP-001"
+                                class="glass-input w-full pl-10 pr-3 py-2.5 text-xs rounded-xl">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1.5">Contraseña</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+                            <input type="password" id="login-password" required placeholder="••••••••"
+                                class="glass-input w-full pl-10 pr-3 py-2.5 text-xs rounded-xl">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 text-slate-950 font-extrabold text-xs rounded-xl shadow-lg shadow-cyan-500/25 transition-all">
+                        Entrar al Sistema Operativo
+                    </button>
+                </form>
+
+                <!-- Accesos directos Demo para evaluación -->
+                <div class="pt-4 border-t border-white/10 text-center">
+                    <p class="text-[11px] text-slate-400 mb-2">Accesos rápidos para evaluación:</p>
+                    <div class="grid grid-cols-3 gap-2 text-xs">
+                        <button onclick="autocompletarLogin('admin@bdo.com.mx', 'Admin1234#')" class="glass-pill hover:bg-white/10 py-1.5 px-2 rounded-lg text-slate-300 text-[10px] font-semibold flex items-center justify-center space-x-1">
+                            <span class="w-2 h-2 rounded-full bg-cyan-400 mr-1"></span>
+                            <span>Admin General</span>
+                        </button>
+                        <button onclick="autocompletarLogin('repartidor1@bdo.com.mx', 'Admin1234#')" class="glass-pill hover:bg-white/10 py-1.5 px-2 rounded-lg text-slate-300 text-[10px] font-semibold flex items-center justify-center space-x-1">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 mr-1"></span>
+                            <span>Repartidor 1</span>
+                        </button>
+                        <button onclick="autocompletarLogin('repartidor2@bdo.com.mx', 'Admin1234#')" class="glass-pill hover:bg-white/10 py-1.5 px-2 rounded-lg text-slate-300 text-[10px] font-semibold flex items-center justify-center space-x-1">
+                            <span class="w-2 h-2 rounded-full bg-sky-400 mr-1"></span>
+                            <span>Repartidor 2</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- BARRA LATERAL (SIDEBAR EN ESPAÑOL ESTILO CODE XR ADMIN)  -->
+    <!-- ======================================================== -->
+    <aside class="w-64 min-h-screen p-4 flex flex-col justify-between shrink-0 hidden md:flex">
+        <div class="glass-panel rounded-3xl p-4 flex flex-col h-full space-y-6 border border-white/10">
+            <!-- Logotipo BDO Logistics & Mercado Libre -->
+            <div class="flex items-center space-x-3 px-2 py-2">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-400 via-sky-500 to-blue-600 flex items-center justify-center text-slate-950 shadow-lg shadow-cyan-500/30">
+                    <i class="fa-solid fa-infinity text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-sm font-extrabold text-white tracking-tight leading-tight">BDO Logística</h1>
+                    <span class="text-[10px] text-cyan-400/80 font-semibold block tracking-wider">MERCADO LIBRE • TESI</span>
+                </div>
+            </div>
+
+            <!-- Menú de Navegación por Módulos -->
+            <nav class="flex-1 space-y-5 overflow-y-auto pr-1">
+                <!-- SECCIÓN NÓMINA & COBROS -->
+                <div>
+                    <span class="text-[10px] font-black text-cyan-400/60 uppercase tracking-widest px-3 mb-2 block">NÓMINA & GANANCIAS</span>
+                    <div class="space-y-1">
+                        <!-- Vista Repartidor y Admin: Cobro al día y semanal -->
+                        <button onclick="navegarModulo('nomina-repartidor')" id="nav-nomina-repartidor" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs nav-item-active">
+                            <div class="flex items-center space-x-3">
+                                <i class="fa-solid fa-wallet text-sm w-4 text-emerald-400"></i>
+                                <span class="font-bold text-white">Mi Nómina & Cobro</span>
+                            </div>
+                            <span class="text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-1.5 py-0.2 rounded-full">Al Día</span>
+                        </button>
+                        <!-- Solo Admin: Corte de Nómina General -->
+                        <button onclick="navegarModulo('finanzas')" id="nav-finanzas" data-role="admin" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs nav-item-inactive">
+                            <div class="flex items-center space-x-3">
+                                <i class="fa-solid fa-chart-pie text-sm w-4"></i>
+                                <span>Corte General de Nómina</span>
+                            </div>
+                            <span class="text-[10px] bg-white/20 text-white font-bold px-1.5 py-0.2 rounded-full">Admin</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN OPERACIONES LOGÍSTICAS & REPARTIDOR -->
+                <div>
+                    <span class="text-[10px] font-black text-cyan-400/60 uppercase tracking-widest px-3 mb-2 block">RUTAS & PAQUETERÍA</span>
+                    <div class="space-y-1">
+                        <!-- Vista Repartidor: Sus paquetes asignados -->
+                        <button onclick="navegarModulo('mis-rutas')" id="nav-mis-rutas" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs nav-item-inactive">
+                            <div class="flex items-center space-x-3">
+                                <i class="fa-solid fa-motorcycle text-sm w-4 text-cyan-400"></i>
+                                <span id="label-mis-rutas">Mis Paquetes en Ruta</span>
+                            </div>
+                            <span id="badge-mis-paquetes" class="text-[10px] bg-cyan-500/20 text-cyan-300 font-bold px-1.5 py-0.2 rounded-full">0</span>
+                        </button>
+                        <!-- Vista Repartidor y Admin: Reportar Rechazo / No Entregado -->
+                        <button onclick="navegarModulo('reportar-rechazo')" id="nav-reportar-rechazo" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs nav-item-inactive">
+                            <div class="flex items-center space-x-3">
+                                <i class="fa-solid fa-barcode text-sm w-4 text-rose-400"></i>
+                                <span>Registrar Rechazo ML</span>
+                            </div>
+                            <span class="text-[10px] bg-rose-500/20 text-rose-300 font-bold px-1.5 py-0.2 rounded-full">Bodega</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN CONTROL EXCLUSIVO DE ADMINISTRACIÓN -->
+                <div data-role="admin">
+                    <span class="text-[10px] font-black text-cyan-400/60 uppercase tracking-widest px-3 mb-2 block">ADMINISTRACIÓN & AGENCIAS</span>
+                    <div class="space-y-1">
+                        <!-- Recepción por Lote de Agencias (Biker, Juquila, BDO) -->
+                        <button onclick="navegarModulo('agencias')" id="nav-agencias" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs nav-item-inactive">
+                            <div class="flex items-center space-x-3">
+                                <i class="fa-solid fa-building-circle-check text-sm w-4 text-sky-400"></i>
+                                <span>Recepción por Agencias</span>
+                            </div>
+                            <span class="text-[10px] bg-sky-500/20 text-sky-300 font-bold px-1.5 py-0.2 rounded-full">3 Agencias</span>
+                        </button>
+                        <!-- Bodega Central y Reasignación de Rechazados para el día siguiente -->
+                        <button onclick="navegarModulo('bodega-reasignacion')" id="nav-bodega-reasignacion" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs nav-item-inactive">
+                            <div class="flex items-center space-x-3">
+                                <i class="fa-solid fa-warehouse text-sm w-4 text-amber-400"></i>
+                                <span>Bodega & Reasignación</span>
+                            </div>
+                            <span id="badge-rechazados-bodega" class="text-[10px] bg-amber-500/20 text-amber-300 font-bold px-1.5 py-0.2 rounded-full">0</span>
+                        </button>
+                        <!-- Inventario General de Paquetes -->
+                        <button onclick="navegarModulo('paquetes')" id="nav-paquetes" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs nav-item-inactive">
+                            <div class="flex items-center space-x-3">
+                                <i class="fa-solid fa-boxes-stacked text-sm w-4"></i>
+                                <span>Inventario General ML</span>
+                            </div>
+                            <span id="badge-paquetes-total" class="text-[10px] bg-white/10 text-slate-300 font-bold px-1.5 py-0.2 rounded-full">0</span>
+                        </button>
+                        <!-- Asistencia de Personal -->
+                        <button onclick="navegarModulo('asistencia')" id="nav-asistencia" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs nav-item-inactive">
+                            <div class="flex items-center space-x-3">
+                                <i class="fa-solid fa-clipboard-user text-sm w-4"></i>
+                                <span>Asistencia Diaria</span>
+                            </div>
+                        </button>
+                        <!-- Alta y Gestión de Repartidores / Cuentas -->
+                        <button onclick="navegarModulo('personal')" id="nav-personal" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs nav-item-inactive">
+                            <div class="flex items-center space-x-3">
+                                <i class="fa-solid fa-users-gear text-sm w-4 text-cyan-300"></i>
+                                <span>Crear Cuentas & Personal</span>
+                            </div>
+                            <span class="text-[10px] bg-cyan-500/20 text-cyan-300 font-bold px-1.5 py-0.2 rounded-full">Alta</span>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Card inferior informativa -->
+            <div class="glass-pill p-3 rounded-2xl border border-white/5 bg-slate-900/40">
+                <div class="flex justify-between items-center text-[11px] mb-1.5">
+                    <span class="font-bold text-slate-300">Agencias Vinculadas</span>
+                    <span class="text-cyan-400 font-mono font-bold">3 Activas</span>
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-slate-400 font-semibold pt-1 border-t border-white/5">
+                    <span class="text-sky-300"><i class="fa-solid fa-circle text-[7px] mr-1 text-sky-400"></i>Biker</span>
+                    <span class="text-emerald-300"><i class="fa-solid fa-circle text-[7px] mr-1 text-emerald-400"></i>Juquila</span>
+                    <span class="text-cyan-300"><i class="fa-solid fa-circle text-[7px] mr-1 text-cyan-400"></i>BDO</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ======================================================== -->
+    <!-- CONTENIDO PRINCIPAL                                      -->
+    <!-- ======================================================== -->
+    <div class="flex-1 min-h-screen flex flex-col overflow-y-auto">
+
+        <!-- Barra Superior (Top Bar) -->
+        <header class="p-4 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-40 backdrop-blur-xl bg-slate-950/30 border-b border-white/5">
+            <!-- Botón toggle móvil -->
+            <button onclick="toggleSidebarMobile()" class="md:hidden glass-pill p-2 rounded-xl text-cyan-400">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <!-- Barra de Búsqueda Global -->
+            <div class="relative flex-1 max-w-md">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-xs"></i>
+                <input type="text" id="busqueda-global" oninput="buscarGuiaGlobal(this.value)"
+                    placeholder="Buscar por guía ML (ej. 47785072515), destinatario, agencia..."
+                    class="glass-input w-full pl-9 pr-4 py-2 text-xs rounded-full bg-slate-900/40 border border-white/10 text-slate-200">
+            </div>
+
+            <!-- Acciones Rápidas y Usuario -->
+            <div class="flex items-center space-x-3">
+                <button onclick="navegarModulo('reportar-rechazo')" title="Registrar Rechazo de Paquete" class="glass-pill hover:border-rose-400/40 p-2.5 rounded-full text-rose-400 transition-all">
+                    <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+                </button>
+                <button onclick="exportarCSVGlobal()" title="Descargar Reporte CSV en Excel" class="glass-pill hover:border-cyan-400/40 p-2.5 rounded-full text-slate-300 transition-all">
+                    <i class="fa-solid fa-file-arrow-down text-sm"></i>
+                </button>
+
+                <!-- Perfil del Usuario en Sesión -->
+                <div class="flex items-center space-x-3 pl-2 border-l border-white/10">
+                    <div class="relative">
+                        <div class="w-9 h-9 rounded-full p-0.5 bg-gradient-to-tr from-cyan-400 via-sky-500 to-emerald-400">
+                            <div class="w-full h-full rounded-full bg-slate-950 flex items-center justify-center text-xs font-black text-cyan-300">
+                                <span id="user-avatar-initials">DG</span>
+                            </div>
+                        </div>
+                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 border-2 border-slate-900 rounded-full"></span>
+                    </div>
+                    <div class="hidden sm:block text-left">
+                        <span id="user-display-name" class="text-xs font-bold text-white block leading-tight">David Eduardo Gil</span>
+                        <span id="user-display-role" class="text-[10px] text-cyan-400 font-semibold block leading-tight">Administrador General • TESI</span>
+                    </div>
+                    <button onclick="cerrarSesion()" title="Cerrar Sesión" class="text-slate-400 hover:text-rose-400 p-1.5 transition-colors">
+                        <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Barra Móvil Pill -->
+        <div class="md:hidden px-4 py-2 flex space-x-2 overflow-x-auto text-xs font-bold bg-slate-950/60 border-b border-white/5">
+            <button onclick="navegarModulo('nomina-repartidor')" class="glass-pill px-3 py-1.5 rounded-xl text-emerald-400 shrink-0">Mi Nómina</button>
+            <button onclick="navegarModulo('mis-rutas')" class="glass-pill px-3 py-1.5 rounded-xl text-cyan-400 shrink-0">Mis Paquetes</button>
+            <button onclick="navegarModulo('reportar-rechazo')" class="glass-pill px-3 py-1.5 rounded-xl text-rose-400 shrink-0">Registrar Rechazo</button>
+            <button onclick="navegarModulo('agencias')" data-role="admin" class="glass-pill px-3 py-1.5 rounded-xl text-sky-400 shrink-0">Agencias</button>
+            <button onclick="navegarModulo('bodega-reasignacion')" data-role="admin" class="glass-pill px-3 py-1.5 rounded-xl text-amber-400 shrink-0">Bodega & Rechazos</button>
+        </div>
+
+        <!-- CONTENEDOR DE VISTAS DINÁMICAS -->
+        <main class="flex-1 p-4 sm:p-8 space-y-6">
+
+            <!-- TOAST FLOTANTE DE NOTIFICACIONES -->
+            <div id="toast-notificacion" class="hidden fixed bottom-6 right-6 z-50 glass-panel px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-3 text-xs font-bold border border-cyan-400/30 transition-all">
+                <span id="toast-icono" class="text-cyan-400 text-base"><i class="fa-solid fa-circle-check"></i></span>
+                <span id="toast-mensaje" class="text-white">Operación completada con éxito</span>
+            </div>
+
+            <!-- ========================================================== -->
+            <!-- VISTA 1: PORTAL DE NÓMINA, COBRO AL DÍA Y ACUMULADO        -->
+            <!-- (REQUERIMIENTO: COBRO AL DÍA, ACUMULADO, EFECTIVIDAD)      -->
+            <!-- ========================================================== -->
+            <section id="modulo-nomina-repartidor" class="space-y-6">
+                <div class="glass-card rounded-3xl p-6 sm:p-8 border border-white/10 space-y-6">
+                    <!-- Selector de Repartidor y Cabecera -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
+                        <div>
+                            <span class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-3 py-1 rounded-full font-bold uppercase tracking-wider">
+                                <i class="fa-solid fa-motorcycle mr-1.5"></i> Control Operativo & Liquidación
+                            </span>
+                            <h2 class="text-2xl font-black text-white mt-2">Mi Nómina, Cobro Diario & Efectividad</h2>
+                            <p class="text-xs text-slate-400">Consulta cuánto vas a cobrar hoy, tu acumulado semanal y tu efectividad de entrega</p>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <!-- Solo Admin puede seleccionar a qué chofer auditar -->
+                            <div id="admin-selector-nomina-repartidor" class="flex items-center space-x-2">
+                                <label class="text-xs font-bold text-slate-300">Auditar Chofer:</label>
+                                <select id="select-repartidor-nomina" onchange="actualizarVistaNominaRepartidor()" class="glass-input px-3 py-2 text-xs rounded-xl bg-slate-900 border border-cyan-400/40 text-cyan-300 font-bold">
+                                    <!-- Llenado por JS -->
+                                </select>
+                            </div>
+                            <button onclick="imprimirReciboNominaSemanal()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-2 rounded-xl text-xs border border-white/10 flex items-center space-x-1.5">
+                                <i class="fa-solid fa-print text-cyan-400"></i>
+                                <span>Imprimir Recibo Semanal</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4 TARJETAS DEL REPARTIDOR (DÍA, SEMANA, EFECTIVIDAD, TOTAL ENTREGADOS) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <!-- Tarjeta 1: A Cobrar Hoy (Al Día) -->
+                        <div class="glass-card rounded-2xl p-5 border border-cyan-400/30 bg-gradient-to-br from-cyan-950/40 via-slate-900/60 to-slate-900">
+                            <div class="flex justify-between items-center text-xs text-cyan-300 font-bold mb-1">
+                                <span>A COBRAR HOY</span>
+                                <i class="fa-solid fa-calendar-day text-base"></i>
+                            </div>
+                            <p id="rep-cobro-hoy" class="text-3xl font-black text-white font-mono mt-1">$360.00</p>
+                            <span class="text-[11px] text-slate-400 mt-1 block" id="rep-sub-hoy">18 paquetes entregados hoy × $20.00</span>
+                        </div>
+
+                        <!-- Tarjeta 2: Acumulado a la Semana -->
+                        <div class="glass-card rounded-2xl p-5 border border-emerald-400/30 bg-gradient-to-br from-emerald-950/40 via-slate-900/60 to-slate-900">
+                            <div class="flex justify-between items-center text-xs text-emerald-300 font-bold mb-1">
+                                <span>ACUMULADO SEMANAL</span>
+                                <i class="fa-solid fa-hand-holding-dollar text-base"></i>
+                            </div>
+                            <p id="rep-acumulado-semana" class="text-3xl font-black text-emerald-400 font-mono mt-1">$2,160.00</p>
+                            <span class="text-[11px] text-slate-400 mt-1 block">Lunes a Sábado • Corte Vigente</span>
+                        </div>
+
+                        <!-- Tarjeta 3: Porcentaje de Efectividad de Entrega -->
+                        <div class="glass-card rounded-2xl p-5 border border-sky-400/30 bg-gradient-to-br from-sky-950/40 via-slate-900/60 to-slate-900">
+                            <div class="flex justify-between items-center text-xs text-sky-300 font-bold mb-1">
+                                <span>EFECTIVIDAD DE ENTREGA</span>
+                                <i class="fa-solid fa-bullseye text-base"></i>
+                            </div>
+                            <p id="rep-efectividad-pct" class="text-3xl font-black text-sky-300 font-mono mt-1">94.7%</p>
+                            <span id="rep-efectividad-badge" class="text-[11px] text-emerald-400 font-semibold mt-1 block">
+                                <i class="fa-solid fa-circle-check mr-1"></i>Nivel Excelente (Mercado Libre)
+                            </span>
+                        </div>
+
+                        <!-- Tarjeta 4: Paquetes Entregados en la Semana -->
+                        <div class="glass-card rounded-2xl p-5 border border-white/10">
+                            <div class="flex justify-between items-center text-xs text-slate-300 font-bold mb-1">
+                                <span>PAQUETES ENTREGADOS</span>
+                                <i class="fa-solid fa-boxes-packing text-base text-yellow-400"></i>
+                            </div>
+                            <p id="rep-total-entregados-semana" class="text-3xl font-black text-white font-mono mt-1">108</p>
+                            <span class="text-[11px] text-slate-400 mt-1 block" id="rep-rechazos-semana">Solo 4 rechazos en la semana</span>
+                        </div>
+                    </div>
+
+                    <!-- TABLA DETALLADA DEL CORTE SEMANAL DÍA POR DÍA -->
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-base font-black text-white">Desglose del Corte de la Semana (Día por Día)</h3>
+                            <span class="text-xs text-cyan-400 font-bold bg-cyan-950/60 px-3 py-1 rounded-full border border-cyan-400/20">
+                                Semana Operativa en Curso
+                            </span>
+                        </div>
+                        <div class="overflow-x-auto rounded-2xl border border-white/10">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-900/80 text-slate-300 uppercase text-[10px] tracking-wider border-b border-white/10 font-bold">
+                                    <tr>
+                                        <th class="py-3 px-4">Día de la Semana</th>
+                                        <th class="py-3 px-4">Fecha</th>
+                                        <th class="py-3 px-4 text-center">Asignados</th>
+                                        <th class="py-3 px-4 text-center">Entregados</th>
+                                        <th class="py-3 px-4 text-center">Rechazos</th>
+                                        <th class="py-3 px-4 text-center">Efectividad (%)</th>
+                                        <th class="py-3 px-4 text-right">Tarifa</th>
+                                        <th class="py-3 px-4 text-right">Paga del Día ($ MXN)</th>
+                                        <th class="py-3 px-4 text-center">Estatus</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabla-corte-semanal-body" class="divide-y divide-white/5 text-slate-200">
+                                    <!-- Inyectado dinámicamente -->
+                                </tbody>
+                                <tfoot class="bg-slate-900/90 font-bold border-t border-white/10 text-xs">
+                                    <tr>
+                                        <td colspan="3" class="py-3 px-4 text-white">TOTAL ACUMULADO SEMANAL:</td>
+                                        <td id="tfoot-entregados" class="py-3 px-4 text-center text-emerald-400 font-mono text-sm">108</td>
+                                        <td id="tfoot-rechazos" class="py-3 px-4 text-center text-rose-400 font-mono text-sm">4</td>
+                                        <td id="tfoot-efectividad" class="py-3 px-4 text-center text-sky-300 font-mono text-sm">94.7%</td>
+                                        <td class="py-3 px-4 text-right">Total:</td>
+                                        <td id="tfoot-total-pagar" class="py-3 px-4 text-right text-emerald-400 font-mono text-base font-black">$2,160.00</td>
+                                        <td class="py-3 px-4 text-center text-cyan-300">Corte Abierto</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- VISTA 2: MIS PAQUETES EN RUTA (PORTAL REPARTIDOR)          -->
+            <!-- (REQUERIMIENTO: EL REPARTIDOR SOLO SABE LO QUE LLEVA)      -->
+            <!-- ========================================================== -->
+            <section id="modulo-mis-rutas" class="hidden space-y-6">
+                <div class="glass-card rounded-3xl p-6 sm:p-8 border border-white/10 space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
+                        <div>
+                            <span class="text-xs bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 px-3 py-1 rounded-full font-bold uppercase tracking-wider">
+                                <i class="fa-solid fa-route mr-1.5"></i> Hoja de Ruta Activa
+                            </span>
+                            <h2 class="text-2xl font-black text-white mt-2">Mis Paquetes Asignados para Entrega</h2>
+                            <p class="text-xs text-slate-400">Lista exclusiva de paquetes bajo tu custodia para la jornada de hoy</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-xs text-slate-400">Total en ruta:</span>
+                            <span id="contador-paquetes-ruta" class="text-base font-mono font-black text-cyan-300 bg-cyan-950/60 px-3 py-1 rounded-xl border border-cyan-400/30">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Tabla de Paquetes en Ruta del Repartidor -->
+                    <div class="overflow-x-auto rounded-2xl border border-white/10">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-900/80 text-slate-300 uppercase text-[10px] tracking-wider border-b border-white/10 font-bold">
+                                <tr>
+                                    <th class="py-3 px-3">Código Guía ML</th>
+                                    <th class="py-3 px-3">Etiqueta / Ruta</th>
+                                    <th class="py-3 px-3">Agencia</th>
+                                    <th class="py-3 px-3">Destinatario</th>
+                                    <th class="py-3 px-3">Dirección de Entrega</th>
+                                    <th class="py-3 px-3 text-center">Estado</th>
+                                    <th class="py-3 px-3 text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-mis-paquetes-body" class="divide-y divide-white/5 text-slate-200">
+                                <!-- Filas inyectadas por JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- VISTA 3: REGISTRO RÁPIDO DE RECHAZOS (REPARTIDOR & ADMIN)  -->
+            <!-- (REQUERIMIENTO: METER CÓDIGO DE RECHAZADO PARA BODEGA)     -->
+            <!-- ========================================================== -->
+            <section id="modulo-reportar-rechazo" class="hidden space-y-6 max-w-3xl mx-auto">
+                <div class="glass-card rounded-3xl p-6 sm:p-8 border border-white/10 space-y-6">
+                    <div class="flex items-center space-x-4 pb-4 border-b border-white/10">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-600 flex items-center justify-center text-white text-xl font-bold shadow-lg shadow-rose-500/25">
+                            <i class="fa-solid fa-barcode"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-black text-white">Registrar Paquete Rechazado / No Entregado</h2>
+                            <p class="text-xs text-slate-400">Ingresa o escanea la guía para descontar de tu ruta y enviarlo inmediatamente a Bodega</p>
+                        </div>
+                    </div>
+
+                    <form id="form-scan-rechazo" onsubmit="ejecutarReporteRechazo(event)" class="space-y-5">
+                        <div>
+                            <label class="block text-xs font-bold text-rose-400 uppercase tracking-wider mb-1.5">
+                                Código de Guía / Tracking Mercado Libre (Pistola o Teclado)
+                            </label>
+                            <div class="relative">
+                                <i class="fa-solid fa-qrcode absolute left-4 top-3.5 text-rose-400 text-lg"></i>
+                                <input type="text" id="input-rechazo-guia" required autofocus placeholder="Ej: 47785072515 o ML-MX-6372819024-C"
+                                    class="glass-input w-full pl-12 pr-4 py-3 text-base font-mono font-bold uppercase rounded-2xl border-2 border-rose-400/40 text-rose-300">
+                            </div>
+                            <span class="text-[11px] text-slate-400 mt-1 block">Presiona ENTER o haz clic en confirmar. Se emitirá alerta sonora de confirmación.</span>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                                Motivo Detallado del Rechazo (Obligatorio para auditoría)
+                            </label>
+                            <select id="select-rechazo-motivo" required class="glass-input w-full px-3 py-2.5 text-xs rounded-xl bg-slate-900 border border-white/10 text-white font-medium">
+                                <option value="Cliente ausente en domicilio (1er intento)">Cliente ausente en domicilio (1er intento)</option>
+                                <option value="Dirección incorrecta / Incompleta / No localizada">Dirección incorrecta / Incompleta / No localizada</option>
+                                <option value="Cliente rechazó el paquete (compra no reconocida o cancelada)">Cliente rechazó el paquete (compra no reconocida o cancelada)</option>
+                                <option value="Paquete dañado / empaque roto en traslado">Paquete dañado / empaque roto en traslado</option>
+                                <option value="Fuera de horario / zona peligrosa o inaccesible">Fuera de horario / zona peligrosa o inaccesible</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                                Observaciones Adicionales
+                            </label>
+                            <textarea id="textarea-rechazo-obs" rows="2" placeholder="Ej: Se llamó 3 veces al teléfono registrado, no hubo respuesta." class="glass-input w-full px-3 py-2 text-xs rounded-xl"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 text-white font-black text-sm rounded-2xl shadow-xl shadow-rose-600/30 flex items-center justify-center space-x-2 transition-all">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span>Confirmar Rechazo y Enviar a Bodega Central</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- VISTA 4: RECEPCIÓN Y DESPACHO POR AGENCIAS (BIKER/JUQUILA/BDO) -->
+            <!-- (REQUERIMIENTO: ADMIN REGISTRA CUÁNTOS LLEGARON POR AGENCIA) -->
+            <!-- ========================================================== -->
+            <section id="modulo-agencias" class="hidden space-y-6" data-role="admin">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs bg-sky-500/20 text-sky-300 border border-sky-400/30 px-3 py-1 rounded-full font-bold uppercase tracking-wider">
+                            <i class="fa-solid fa-network-wired mr-1.5"></i> Gestión Operativa Multimodal
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">Recepción por Agencias: Biker, Juquila & BDO</h2>
+                        <p class="text-xs text-slate-400">Registra el número de paquetes recibidos de cada agencia y asígnalos a los repartidores</p>
+                    </div>
+                </div>
+
+                <!-- 3 TARJETAS RESUMEN DE LAS 3 AGENCIAS -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Tarjeta Agencia 1: BIKER -->
+                    <div class="glass-card rounded-3xl p-5 border border-sky-500/30 bg-gradient-to-br from-sky-950/30 to-slate-900">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center space-x-2.5">
+                                <div class="w-9 h-9 rounded-2xl bg-sky-500/20 text-sky-400 flex items-center justify-center font-black text-sm">
+                                    <i class="fa-solid fa-motorcycle"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-black text-white">Agencia BIKER</h3>
+                                    <span class="text-[10px] text-sky-300 font-bold">Rutas Rápidas Motocicletas</span>
+                                </div>
+                            </div>
+                            <span id="badge-biker-total" class="text-xs font-mono font-bold text-sky-300 bg-sky-950 px-2 py-0.5 rounded-full border border-sky-400/20">0 paq</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center pt-2 border-t border-white/5">
+                            <div>
+                                <span id="stat-biker-ruta" class="text-xs font-mono font-bold text-cyan-300 block">0</span>
+                                <span class="text-[9px] text-slate-400 block uppercase">En Ruta</span>
+                            </div>
+                            <div>
+                                <span id="stat-biker-entregados" class="text-xs font-mono font-bold text-emerald-400 block">0</span>
+                                <span class="text-[9px] text-slate-400 block uppercase">Entregados</span>
+                            </div>
+                            <div>
+                                <span id="stat-biker-bodega" class="text-xs font-mono font-bold text-amber-400 block">0</span>
+                                <span class="text-[9px] text-slate-400 block uppercase">En Bodega</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tarjeta Agencia 2: JUQUILA -->
+                    <div class="glass-card rounded-3xl p-5 border border-emerald-500/30 bg-gradient-to-br from-emerald-950/30 to-slate-900">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center space-x-2.5">
+                                <div class="w-9 h-9 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-black text-sm">
+                                    <i class="fa-solid fa-van-shuttle"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-black text-white">Agencia JUQUILA</h3>
+                                    <span class="text-[10px] text-emerald-300 font-bold">Rutas Foráneas / Chalco</span>
+                                </div>
+                            </div>
+                            <span id="badge-juquila-total" class="text-xs font-mono font-bold text-emerald-300 bg-emerald-950 px-2 py-0.5 rounded-full border border-emerald-400/20">0 paq</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center pt-2 border-t border-white/5">
+                            <div>
+                                <span id="stat-juquila-ruta" class="text-xs font-mono font-bold text-cyan-300 block">0</span>
+                                <span class="text-[9px] text-slate-400 block uppercase">En Ruta</span>
+                            </div>
+                            <div>
+                                <span id="stat-juquila-entregados" class="text-xs font-mono font-bold text-emerald-400 block">0</span>
+                                <span class="text-[9px] text-slate-400 block uppercase">Entregados</span>
+                            </div>
+                            <div>
+                                <span id="stat-juquila-bodega" class="text-xs font-mono font-bold text-amber-400 block">0</span>
+                                <span class="text-[9px] text-slate-400 block uppercase">En Bodega</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tarjeta Agencia 3: BDO -->
+                    <div class="glass-card rounded-3xl p-5 border border-cyan-500/30 bg-gradient-to-br from-cyan-950/30 to-slate-900">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center space-x-2.5">
+                                <div class="w-9 h-9 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-black text-sm">
+                                    <i class="fa-solid fa-warehouse"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-black text-white">Agencia BDO</h3>
+                                    <span class="text-[10px] text-cyan-300 font-bold">Estación Central Zoquiapan</span>
+                                </div>
+                            </div>
+                            <span id="badge-bdo-total" class="text-xs font-mono font-bold text-cyan-300 bg-cyan-950 px-2 py-0.5 rounded-full border border-cyan-400/20">0 paq</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center pt-2 border-t border-white/5">
+                            <div>
+                                <span id="stat-bdo-ruta" class="text-xs font-mono font-bold text-cyan-300 block">0</span>
+                                <span class="text-[9px] text-slate-400 block uppercase">En Ruta</span>
+                            </div>
+                            <div>
+                                <span id="stat-bdo-entregados" class="text-xs font-mono font-bold text-emerald-400 block">0</span>
+                                <span class="text-[9px] text-slate-400 block uppercase">Entregados</span>
+                            </div>
+                            <div>
+                                <span id="stat-bdo-bodega" class="text-xs font-mono font-bold text-amber-400 block">0</span>
+                                <span class="text-[9px] text-slate-400 block uppercase">En Bodega</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FORMULARIO DE INGRESO DE PAQUETES POR AGENCIA (LOTE Y ESCANEO) -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Panel Izquierdo: Ingreso Rápido por Lote -->
+                    <div class="glass-card rounded-3xl p-6 border border-white/10 space-y-4">
+                        <div class="flex items-center space-x-3 pb-3 border-b border-white/10">
+                            <div class="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-boxes-packing text-base"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-black text-white">Recepción por Lote de Agencia</h3>
+                                <p class="text-[11px] text-slate-400">Ejemplo: "Hoy llegaron 34 paquetes de Juquila"</p>
+                            </div>
+                        </div>
+
+                        <form id="form-lote-agencia" onsubmit="ejecutarIngresoLoteAgencia(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1">Agencia Remitente</label>
+                                <select id="lote-agencia" required class="glass-input w-full px-3 py-2 text-xs rounded-xl bg-slate-900 border border-cyan-400/40 text-cyan-300 font-bold">
+                                    <option value="Juquila">Agencia Juquila (34 paquetes hoy)</option>
+                                    <option value="Biker">Agencia Biker</option>
+                                    <option value="BDO">Agencia BDO</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-300 mb-1">Cantidad de Paquetes</label>
+                                    <input type="number" id="lote-cantidad" required min="1" max="500" value="34" class="glass-input w-full px-3 py-2 text-xs font-mono font-bold rounded-xl text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-300 mb-1">Zona Operativa</label>
+                                    <select id="lote-zona" class="glass-input w-full px-3 py-2 text-xs rounded-xl bg-slate-900">
+                                        <option value="Chalco / Jardines de San Marcos">Chalco / Jardines de San Marcos</option>
+                                        <option value="Ixtapaluca Centro">Ixtapaluca Centro</option>
+                                        <option value="Ayotla">Ayotla</option>
+                                        <option value="Zoquiapan">Zoquiapan (BDO)</option>
+                                        <option value="Los Héroes">Los Héroes</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1">Asignar Inmediatamente a Repartidor:</label>
+                                <select id="lote-repartidor" class="glass-input w-full px-3 py-2 text-xs rounded-xl bg-slate-900 text-slate-200">
+                                    <option value="">Dejar en Bodega Central (Sin asignar todavía)</option>
+                                    <!-- Llenado por JS con repartidores activos -->
+                                </select>
+                                <span class="text-[10px] text-slate-400 block mt-1">Si lo asignas, los paquetes aparecerán de inmediato en la app del repartidor.</span>
+                            </div>
+
+                            <button type="submit" class="w-full py-3 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-slate-950 font-black text-xs rounded-xl shadow-lg transition-all flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-file-import"></i>
+                                <span>Ingresar Lote de Paquetes</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Panel Derecho: Escaneo Individual con Etiqueta Mercado Libre -->
+                    <div class="glass-card rounded-3xl p-6 border border-white/10 space-y-4">
+                        <div class="flex items-center space-x-3 pb-3 border-b border-white/10">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-barcode text-base"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-black text-white">Escaneo Individual de Etiqueta ML</h3>
+                                <p class="text-[11px] text-slate-400">Captura idéntica al formato real de guía (Foto subida: 47785072515)</p>
+                            </div>
+                        </div>
+
+                        <form id="form-scan-individual" onsubmit="ejecutarIngresoIndividual(event)" class="space-y-3">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Código Guía / ID ML</label>
+                                    <input type="text" id="scan-indiv-guia" required placeholder="47785072515" class="glass-input w-full px-3 py-2 text-xs font-mono font-bold rounded-xl text-cyan-300 uppercase">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Etiqueta / Ruta</label>
+                                    <input type="text" id="scan-indiv-etiqueta" value="#DC211_64" required class="glass-input w-full px-3 py-2 text-xs font-mono rounded-xl text-slate-300">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Agencia</label>
+                                    <select id="scan-indiv-agencia" class="glass-input w-full px-3 py-2 text-xs rounded-xl bg-slate-900">
+                                        <option value="Juquila">Juquila</option>
+                                        <option value="Biker">Biker</option>
+                                        <option value="BDO">BDO</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Asignar a Chofer</label>
+                                    <select id="scan-indiv-repartidor" class="glass-input w-full px-3 py-2 text-xs rounded-xl bg-slate-900">
+                                        <option value="">En Bodega</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-300 mb-1">Destinatario</label>
+                                <input type="text" id="scan-indiv-destinatario" required placeholder="Diego Andrés (ANDRESDIEGO20220824122348)" class="glass-input w-full px-3 py-2 text-xs rounded-xl">
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2">
+                                <div class="col-span-2">
+                                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Dirección de Entrega</label>
+                                    <input type="text" id="scan-indiv-direccion" required placeholder="Calle Lirios 5, Chalco" class="glass-input w-full px-3 py-2 text-xs rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-300 mb-1">CP</label>
+                                    <input type="text" id="scan-indiv-cp" value="56643" required class="glass-input w-full px-3 py-2 text-xs rounded-xl">
+                                </div>
+                            </div>
+
+                            <button type="submit" class="w-full py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-black text-xs rounded-xl shadow-lg transition-all">
+                                <i class="fa-solid fa-plus-circle mr-1"></i>
+                                <span>Ingresar Paquete Individual</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- VISTA 5: BODEGA CENTRAL & REASIGNACIÓN DE RECHAZADOS        -->
+            <!-- (REQUERIMIENTO: SEGUNDO DÍA, ADMIN REASIGNA O DEJA EN BODEGA)-->
+            <!-- ========================================================== -->
+            <section id="modulo-bodega-reasignacion" class="hidden space-y-6" data-role="admin">
+                <div class="glass-card rounded-3xl p-6 sm:p-8 border border-white/10 space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
+                        <div>
+                            <span class="text-xs bg-amber-500/20 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full font-bold uppercase tracking-wider">
+                                <i class="fa-solid fa-boxes-packing mr-1.5"></i> Control de Almacén & Segundo Intento
+                            </span>
+                            <h2 class="text-2xl font-black text-white mt-2">Bodega Central & Reasignación de Rechazos</h2>
+                            <p class="text-xs text-slate-400">Paquetes no entregados el día de hoy: decide qué paquetes salen a nueva ruta y a qué chofer se asignan</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-xs text-slate-400">En Bodega:</span>
+                            <span id="contador-bodega-total" class="text-base font-mono font-black text-amber-400 bg-amber-950/60 px-3 py-1 rounded-xl border border-amber-400/30">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Tabla de Paquetes en Bodega y Rechazados -->
+                    <div class="overflow-x-auto rounded-2xl border border-white/10">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-900/80 text-slate-300 uppercase text-[10px] tracking-wider border-b border-white/10 font-bold">
+                                <tr>
+                                    <th class="py-3 px-3">Guía Mercado Libre</th>
+                                    <th class="py-3 px-3">Agencia</th>
+                                    <th class="py-3 px-3">Destinatario & Dirección</th>
+                                    <th class="py-3 px-3">Reportado por Chofer</th>
+                                    <th class="py-3 px-3">Motivo de la Incidencia</th>
+                                    <th class="py-3 px-3 text-center">Estado</th>
+                                    <th class="py-3 px-3 text-center">Acción del Administrador</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-bodega-rechazados-body" class="divide-y divide-white/5 text-slate-200">
+                                <!-- Filas inyectadas por JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- VISTA 6: CORTE DE NÓMINA GENERAL (ADMINISTRACIÓN)          -->
+            <!-- ========================================================== -->
+            <section id="modulo-finanzas" class="hidden space-y-6" data-role="admin">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Corte de Nómina & Finanzas</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Control de comisiones de paquetería Mercado Libre y liquidación de repartidores</p>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <button onclick="exportarCSVGlobal()" class="glass-pill hover:bg-white/10 px-4 py-2 rounded-xl text-xs font-bold text-slate-200 border border-white/10 flex items-center space-x-2 transition-all">
+                            <i class="fa-solid fa-file-csv text-cyan-400"></i>
+                            <span>Exportar a Excel (CSV)</span>
+                        </button>
+                        <button onclick="liquidarTodosPendientes()" class="bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 text-slate-950 px-4 py-2 rounded-xl text-xs font-black shadow-lg shadow-cyan-500/25 flex items-center space-x-2 transition-all">
+                            <i class="fa-solid fa-coins"></i>
+                            <span>Liquidar Todo Pendiente</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4 TARJETAS KPI PRINCIPALES -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="glass-card rounded-3xl p-5 border border-white/10">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300 text-xs">
+                                <i class="fa-solid fa-sack-dollar"></i>
+                            </div>
+                            <span class="text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-2 py-0.5 rounded-full border border-emerald-500/30">+14.8%</span>
+                        </div>
+                        <p id="kpi-monto-total" class="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">$41,893</p>
+                        <span class="text-xs font-bold text-slate-400 block mt-1">Facturación Total de Agencia</span>
+                        <span class="text-[10px] text-slate-500 block">Comisiones generadas en el periodo</span>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 border border-white/10">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="w-8 h-8 rounded-full bg-cyan-500/10 flex items-center justify-center text-cyan-400 text-xs">
+                                <i class="fa-solid fa-warehouse"></i>
+                            </div>
+                            <span class="text-[10px] bg-cyan-500/20 text-cyan-300 font-bold px-2 py-0.5 rounded-full border border-cyan-400/30">En Bodega</span>
+                        </div>
+                        <p id="kpi-en-bodega" class="text-2xl sm:text-3xl font-black text-cyan-300 font-mono tracking-tight">$8,243</p>
+                        <span class="text-xs font-bold text-slate-400 block mt-1">Paquetes en Bodega</span>
+                        <span class="text-[10px] text-slate-500 block" id="kpi-en-bodega-sub">Guías listas para reparto</span>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 border border-white/10">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400 text-xs">
+                                <i class="fa-solid fa-check"></i>
+                            </div>
+                            <span class="text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-2 py-0.5 rounded-full border border-emerald-400/30">100% Pagado</span>
+                        </div>
+                        <p id="kpi-liquidado" class="text-2xl sm:text-3xl font-black text-emerald-400 font-mono tracking-tight">$5,293</p>
+                        <span class="text-xs font-bold text-slate-400 block mt-1">Nómina Liquidada (Cortes)</span>
+                        <span class="text-[10px] text-slate-500 block" id="kpi-liquidado-sub">5 cortes pagados este ciclo</span>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 border border-white/10">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="w-8 h-8 rounded-full bg-sky-500/10 flex items-center justify-center text-sky-400 text-xs">
+                                <i class="fa-solid fa-tags"></i>
+                            </div>
+                            <span class="text-[10px] bg-sky-500/20 text-sky-300 font-bold px-2 py-0.5 rounded-full border border-sky-400/30">Promedio</span>
+                        </div>
+                        <p id="kpi-promedio-tarifa" class="text-2xl sm:text-3xl font-black text-sky-300 font-mono tracking-tight">$18.50</p>
+                        <span class="text-xs font-bold text-slate-400 block mt-1">Tarifa Promedio por Paquete</span>
+                        <span class="text-[10px] text-slate-500 block">En rutas activas de Ixtapaluca</span>
+                    </div>
+                </div>
+
+                <!-- GRÁFICAS DE RENDIMIENTO -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="lg:col-span-2 glass-card rounded-3xl p-5 border border-white/10 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <h3 class="text-sm font-black text-white">Comisiones y Paquetes Entregados por Jornada</h3>
+                                <p class="text-[11px] text-slate-400">Rendimiento en BDO Zoquiapan</p>
+                            </div>
+                            <span class="text-xs font-bold text-cyan-400 bg-cyan-950/60 px-2.5 py-1 rounded-xl border border-cyan-400/20">
+                                Promedio: 92.5% Efectividad
+                            </span>
+                        </div>
+                        <div class="h-56 relative w-full">
+                            <canvas id="chart-comisiones"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-5 border border-white/10 flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-sm font-black text-white">Distribución y Efectividad</h3>
+                            <p class="text-[11px] text-slate-400">Tasa de éxito de entrega de Mercado Libre</p>
+                        </div>
+                        <div class="relative flex items-center justify-center my-3 h-44">
+                            <canvas id="chart-who-keeps-what"></canvas>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                <span id="donut-center-pct" class="text-3xl font-black text-white font-mono">84%</span>
+                                <span class="text-[10px] text-cyan-400 font-semibold uppercase tracking-wider">Entregados</span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-center">
+                            <div>
+                                <span id="stat-entregados-breakdown" class="text-xs font-mono font-black text-white block">$15.1K</span>
+                                <span class="text-[10px] text-slate-400 block">Entregados</span>
+                            </div>
+                            <div>
+                                <span id="stat-enruta-breakdown" class="text-xs font-mono font-black text-cyan-400 block">$13.6K</span>
+                                <span class="text-[10px] text-slate-400 block">En Ruta</span>
+                            </div>
+                            <div>
+                                <span id="stat-rechazos-breakdown" class="text-xs font-mono font-black text-rose-400 block">9</span>
+                                <span class="text-[10px] text-slate-400 block">Rechazos</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TABLA GENERAL DE PAGOS Y CORTES A REPARTIDORES -->
+                <div class="glass-card rounded-3xl p-5 border border-white/10 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-black text-white tracking-tight">Corte de Nómina y Pagos a Repartidores</h3>
+                            <p class="text-xs text-slate-400">Liquidación calculada: (Entregados × Tarifa) con deducción de incidencias</p>
+                        </div>
+                        <div class="flex items-center space-x-1.5 p-1 bg-slate-900/60 rounded-full border border-white/10 text-xs font-bold">
+                            <button onclick="filtrarCortesPills('TODOS')" id="pill-filter-todos" class="px-3 py-1 rounded-full text-slate-300 hover:text-white transition-all">Todos</button>
+                            <button onclick="filtrarCortesPills('DUE')" id="pill-filter-due" class="px-3 py-1 rounded-full bg-cyan-500 text-slate-950 font-black shadow transition-all">Pendientes</button>
+                            <button onclick="filtrarCortesPills('OVERDUE')" id="pill-filter-overdue" class="px-3 py-1 rounded-full text-slate-300 hover:text-white transition-all">Con Rechazos</button>
+                            <button onclick="filtrarCortesPills('PAID')" id="pill-filter-paid" class="px-3 py-1 rounded-full text-slate-300 hover:text-white transition-all">Pagados</button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="text-slate-400 uppercase tracking-wider text-[10px] border-b border-white/10">
+                                <tr>
+                                    <th class="py-3 px-3">Repartidor (Empleado)</th>
+                                    <th class="py-3 px-3">Agencia</th>
+                                    <th class="py-3 px-3 text-center">Entregados / Asignados</th>
+                                    <th class="py-3 px-3 text-center">Efectividad</th>
+                                    <th class="py-3 px-3 text-right">Tarifa</th>
+                                    <th class="py-3 px-3 text-right">A Cobrar Hoy ($ MXN)</th>
+                                    <th class="py-3 px-3 text-center">Estatus</th>
+                                    <th class="py-3 px-3 text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-agent-payouts-body" class="divide-y divide-white/5 text-slate-200">
+                                <!-- Filas inyectadas dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- VISTA 7: INVENTARIO GENERAL ML                             -->
+            <!-- ========================================================== -->
+            <section id="modulo-paquetes" class="hidden space-y-4" data-role="admin">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-black text-white">Inventario General de Paquetes</h2>
+                        <p class="text-xs text-slate-400">Control de guías de Mercado Libre, agencia, asignación y trazabilidad</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="filtro-agencia-inventario" onchange="filtrarPaquetes()" class="glass-input px-3 py-1.5 text-xs rounded-xl bg-slate-900">
+                            <option value="TODAS">Todas las agencias</option>
+                            <option value="Juquila">Juquila</option>
+                            <option value="Biker">Biker</option>
+                            <option value="BDO">BDO</option>
+                        </select>
+                        <select id="filtro-estado-inventario" onchange="filtrarPaquetes()" class="glass-input px-3 py-1.5 text-xs rounded-xl bg-slate-900">
+                            <option value="TODOS">Todos los estados</option>
+                            <option value="EN_BODEGA">En Bodega</option>
+                            <option value="ASIGNADO">Asignado</option>
+                            <option value="EN_RUTA">En Ruta</option>
+                            <option value="ENTREGADO">Entregado</option>
+                            <option value="RECHAZADO">Rechazado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-5 border border-white/10 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="text-slate-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+                                <tr>
+                                    <th class="py-3 px-3">Guía Mercado Libre</th>
+                                    <th class="py-3 px-3">Agencia</th>
+                                    <th class="py-3 px-3">Destinatario & Dirección</th>
+                                    <th class="py-3 px-3">Zona</th>
+                                    <th class="py-3 px-3">Repartidor</th>
+                                    <th class="py-3 px-3 text-center">Estado</th>
+                                    <th class="py-3 px-3 text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-paquetes-inventario-body" class="divide-y divide-white/5 text-slate-200">
+                                <!-- Inyectado dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- VISTA 8: CONTROL DE ASISTENCIA DIARIA                       -->
+            <!-- ========================================================== -->
+            <section id="modulo-asistencia" class="hidden space-y-4" data-role="admin">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-black text-white">Control de Asistencia del Personal</h2>
+                        <p class="text-xs text-slate-400">Registro de asistencia e incidencias diarias de la plantilla operativa</p>
+                    </div>
+                    <input type="date" id="asistencia-fecha-picker" onchange="cargarAsistenciaDiaria()" class="glass-input px-3 py-1.5 text-xs rounded-xl bg-slate-900">
+                </div>
+
+                <div class="glass-card rounded-3xl p-5 border border-white/10 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="text-slate-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+                                <tr>
+                                    <th class="py-3 px-3">Empleado</th>
+                                    <th class="py-3 px-3">Matrícula</th>
+                                    <th class="py-3 px-3">Agencia</th>
+                                    <th class="py-3 px-3">Hora Entrada</th>
+                                    <th class="py-3 px-3 text-center">Estado</th>
+                                    <th class="py-3 px-3">Observaciones</th>
+                                    <th class="py-3 px-3 text-center">Marcaje Rápido</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-asistencia-body" class="divide-y divide-white/5 text-slate-200">
+                                <!-- Inyectado dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- VISTA 9: ALTA Y GESTIÓN DE PERSONAL & REPARTIDORES         -->
+            <!-- (REQUERIMIENTO: SOLO EL ADMIN CREA LAS CUENTAS DESDE LA WEB)-->
+            <!-- ========================================================== -->
+            <section id="modulo-personal" class="hidden space-y-6" data-role="admin">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 px-3 py-1 rounded-full font-bold uppercase tracking-wider">
+                            <i class="fa-solid fa-user-shield mr-1.5"></i> Administración de Cuentas
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">Alta y Gestión de Repartidores & Cuentas</h2>
+                        <p class="text-xs text-slate-400">Solo el Administrador General puede crear usuarios, asignar agencias y definir tarifas</p>
+                    </div>
+                    <button onclick="abrirModalNuevoRepartidor()" class="bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 text-slate-950 font-black px-4 py-2.5 rounded-xl text-xs shadow-lg shadow-cyan-500/25 flex items-center space-x-2 transition-all">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>+ Dar de Alta Nuevo Repartidor</span>
+                    </button>
+                </div>
+
+                <div class="glass-card rounded-3xl p-5 border border-white/10 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="text-slate-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+                                <tr>
+                                    <th class="py-3 px-3">Matrícula</th>
+                                    <th class="py-3 px-3">Nombre Completo</th>
+                                    <th class="py-3 px-3">Correo Institucional</th>
+                                    <th class="py-3 px-3">Teléfono</th>
+                                    <th class="py-3 px-3">Agencia</th>
+                                    <th class="py-3 px-3">Rol</th>
+                                    <th class="py-3 px-3 text-right">Tarifa / Paquete</th>
+                                    <th class="py-3 px-3 text-center">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-personal-body" class="divide-y divide-white/5 text-slate-200">
+                                <!-- Inyectado dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- MODAL: ALTA DE NUEVO REPARTIDOR / USUARIO (SOLO ADMIN)   -->
+    <!-- ======================================================== -->
+    <div id="modal-nuevo-repartidor" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4">
+        <div class="glass-panel rounded-3xl max-w-lg w-full p-6 border border-white/10 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                <h3 class="text-sm font-black text-cyan-300 flex items-center space-x-2">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <span>Dar de Alta Nuevo Repartidor / Personal</span>
+                </h3>
+                <button onclick="cerrarModalNuevoRepartidor()" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="guardarNuevoUsuarioAdmin(event)" class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Matrícula de Empleado</label>
+                        <input type="text" id="admin-reg-matricula" required placeholder="REP-004" class="glass-input w-full px-3 py-2 text-xs font-mono font-bold rounded-xl uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Agencia Asignada</label>
+                        <select id="admin-reg-agencia" class="glass-input w-full px-3 py-2 text-xs rounded-xl bg-slate-900 border border-cyan-400/40 text-cyan-300 font-bold">
+                            <option value="Juquila">Juquila</option>
+                            <option value="Biker">Biker</option>
+                            <option value="BDO">BDO</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Nombre(s)</label>
+                        <input type="text" id="admin-reg-nombre" required placeholder="Mario" class="glass-input w-full px-3 py-2 text-xs rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Apellidos</label>
+                        <input type="text" id="admin-reg-apellidos" required placeholder="López Galindo" class="glass-input w-full px-3 py-2 text-xs rounded-xl">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Correo Electrónico (Para Login)</label>
+                    <input type="email" id="admin-reg-email" required placeholder="repartidor4@bdo.com.mx" class="glass-input w-full px-3 py-2 text-xs rounded-xl">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Teléfono</label>
+                        <input type="text" id="admin-reg-telefono" placeholder="5512345678" class="glass-input w-full px-3 py-2 text-xs rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-300 mb-1">Tarifa por Paquete ($ MXN)</label>
+                        <input type="number" step="0.5" id="admin-reg-tarifa" value="18.00" class="glass-input w-full px-3 py-2 text-xs font-mono font-bold rounded-xl text-emerald-300">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Contraseña de Acceso</label>
+                    <input type="password" id="admin-reg-password" required placeholder="Mínimo 6 caracteres" minlength="6" class="glass-input w-full px-3 py-2 text-xs rounded-xl">
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-3 border-t border-white/10">
+                    <button type="button" onclick="cerrarModalNuevoRepartidor()" class="px-4 py-2 text-xs text-slate-400 hover:text-white">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 text-xs bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 text-slate-950 font-black rounded-xl shadow-lg">
+                        Crear Cuenta y Asignar Acceso
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- MODAL: REASIGNAR PAQUETE DE BODEGA A NUEVA RUTA (ADMIN)  -->
+    <!-- ======================================================== -->
+    <div id="modal-reasignar-paquete" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 border border-white/10 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                <h3 class="text-sm font-black text-amber-300 flex items-center space-x-2">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                    <span>Mandar Paquete a Nueva Ruta (2do Día)</span>
+                </h3>
+                <button onclick="cerrarModalReasignar()" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="ejecutarReasignacionBodega(event)" class="space-y-3">
+                <input type="hidden" id="reasignar-paquete-id">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Guía Mercado Libre</label>
+                    <input type="text" id="reasignar-paquete-guia" readonly class="glass-input w-full px-3 py-2 text-xs font-mono font-bold rounded-lg text-amber-300">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Destinatario & Dirección</label>
+                    <input type="text" id="reasignar-paquete-destinatario" readonly class="glass-input w-full px-3 py-2 text-xs rounded-lg text-slate-300">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 mb-1">Seleccionar Repartidor para la Nueva Ruta</label>
+                    <select id="reasignar-select-repartidor" required class="glass-input w-full px-3 py-2 text-xs rounded-lg bg-slate-900 border border-amber-400/40 text-amber-300 font-bold">
+                        <!-- Llenado por JS -->
+                    </select>
+                </div>
+                <div class="flex justify-end space-x-2 pt-3 border-t border-white/10">
+                    <button type="button" onclick="cerrarModalReasignar()" class="px-4 py-2 text-xs text-slate-400 hover:text-white">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl shadow-lg shadow-amber-500/25">
+                        Mandar a Ruta
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- COMPROBANTE OFICIAL DE NÓMINA SEMANAL (IMPRIMIBLE)       -->
+    <!-- ======================================================== -->
+    <div id="seccion-recibo-imprimir" class="hidden bg-white text-slate-900 p-8 max-w-2xl mx-auto font-mono text-xs border border-slate-300">
+        <div class="text-center border-b pb-4 mb-4">
+            <h1 class="text-base font-bold">BDO SOLUCIONES EFECTIVAS S.A. DE C.V.</h1>
+            <p>ESTACIÓN LOGÍSTICA MERCADO LIBRE - ZOQUIAPAN IXTAPALUCA</p>
+            <p>Carr. Federal México-Puebla km 31.5, Zoquiapan, Edo. Méx.</p>
+            <h2 class="text-sm font-bold mt-2">RECIBO FORMAL DE NÓMINA Y CORTE SEMANAL</h2>
+        </div>
+        <div class="grid grid-cols-2 gap-4 mb-4">
+            <div>
+                <p><strong>Fecha de Liquidación:</strong> <span id="recibo-fecha">--</span></p>
+                <p><strong>Repartidor:</strong> <span id="recibo-repartidor">--</span></p>
+                <p><strong>Matrícula de Empleado:</strong> <span id="recibo-matricula">--</span></p>
+            </div>
+            <div class="text-right">
+                <p><strong>Folio de Corte:</strong> #<span id="recibo-folio">CRT-SEM-001</span></p>
+                <p><strong>Estatus del Corte:</strong> LIQUIDADO / PAGADO</p>
+            </div>
+        </div>
+        <table class="w-full text-left border-t border-b py-2 mb-4">
+            <thead>
+                <tr>
+                    <th class="py-1">Concepto</th>
+                    <th class="py-1 text-center">Cantidad</th>
+                    <th class="py-1 text-right">Tarifa Unit.</th>
+                    <th class="py-1 text-right">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="py-1">Paquetes Entregados en la Semana</td>
+                    <td class="py-1 text-center" id="recibo-entregados">0</td>
+                    <td class="py-1 text-right" id="recibo-tarifa">$20.00</td>
+                    <td class="py-1 text-right" id="recibo-subtotal">$0.00</td>
+                </tr>
+                <tr>
+                    <td class="py-1">Paquetes Rechazados / Incidencias</td>
+                    <td class="py-1 text-center" id="recibo-rechazos">0</td>
+                    <td class="py-1 text-right">$0.00</td>
+                    <td class="py-1 text-right">$0.00</td>
+                </tr>
+                <tr>
+                    <td class="py-1">Bono Semanal de Puntualidad y Rendimiento</td>
+                    <td class="py-1 text-center">1</td>
+                    <td class="py-1 text-right" id="recibo-bono">$0.00</td>
+                    <td class="py-1 text-right" id="recibo-bono-tot">$0.00</td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="text-right text-base font-bold mb-8">
+            <p>TOTAL NETO A COBRAR: <span id="recibo-total-pagado">$0.00 MXN</span></p>
+        </div>
+        <div class="grid grid-cols-2 gap-8 text-center pt-8 border-t">
+            <div>
+                <p>____________________________________</p>
+                <p class="font-bold">Firma del Repartidor</p>
+                <p>Recibí de conformidad mi pago semanal</p>
+            </div>
+            <div>
+                <p>____________________________________</p>
+                <p class="font-bold">Coordinador General BDO</p>
+                <p>Lic. Eduardo López Mendoza</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script de Funcionalidad Completa -->
+    <script src="js/app.js"></script>
+</body>
+</html>
