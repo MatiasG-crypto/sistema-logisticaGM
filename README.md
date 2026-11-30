@@ -4,7 +4,7 @@
 **División de Ingeniería en Sistemas Computacionales**  
 **Proyecto de Residencias Profesionales 2026**  
 **Empresa:** BDO Soluciones Efectivas (Zoquiapan, Ixtapaluca, Méx.)  
-**Residente:** David Eduardo Gil Matias (Matrícula: `202219822`)  
+**Residente:** David E Gil (Matrícula: `202219822`)  
 **Coordinador General / Asesor Externo:** Lic. Eduardo López Mendoza  
 **Asesora Interna:** Mtra. Yahilt Hernández Hernández  
 
