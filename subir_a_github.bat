@@ -46,9 +46,13 @@ if not exist ".git" (
 
 echo [3/5] Agregando archivos al area de preparacion (staging)...
 git add .
+REM .gitignore excluye .env, logistica.db y respaldos/ (secretos y datos).
 
 echo [4/5] Creando commit inicial...
 git commit -m "feat: Sistema de Gestion Logistica Mercado Libre y Control de Repartidores - Version Completa TESI"
+
+git remote get-url origin >nul 2>&1
+if %ERRORLEVEL% EQU 0 goto :push
 
 echo.
 echo =========================================================================
@@ -66,9 +70,9 @@ if "%REPO_URL%"=="" (
     exit /b 1
 )
 
-git remote remove origin >nul 2>&1
 git remote add origin %REPO_URL%
 
+:push
 echo [5/5] Subiendo proyecto a la rama principal (main)...
 git push -u origin main
 

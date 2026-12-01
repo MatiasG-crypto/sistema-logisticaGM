@@ -34,3 +34,14 @@ wheels/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Secretos y datos locales (no subir)
+.env
+.env.*
+!.env.example
+backend/.env
+logistica.db
+logistica.db-wal
+logistica.db-shm
+logistica.db-journal
+respaldos/

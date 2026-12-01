@@ -5,7 +5,7 @@
 ---
 
 **TÍTULO DEL PROYECTO:**  
-#"Sistema Web de Gestión Logística de Paquetes Mercado Libre y Control Operativo de Repartidores"
+# "Sistema Web de Gestión Logística de Paquetes Mercado Libre y Control Operativo de Repartidores"
 
 **EMPRESA RECEPTORA:** BDO Soluciones Efectivas S.A. de C.V.  
 **UBICACIÓN:** Carr. Federal México-Puebla km 31.5, Zoquiapan, 56530 Ixtapaluca, Estado de México  
@@ -43,11 +43,11 @@
 
 El presente informe documenta el desarrollo integral, implementación y puesta en marcha del **"Sistema Web de Gestión Logística de Paquetes Mercado Libre y Control Operativo de Repartidores"**, desarrollado como proyecto de Residencia Profesional en la empresa **BDO Soluciones Efectivas**, estación logística Zoquiapan, Ixtapaluca.
 
-La plataforma sustituye de manera definitiva el uso de hojas de cálculo (Excel) y registros físicos en papel, implementando una arquitectura cliente-servidor en 3 capas con control de acceso basado en roles (**RBAC**). El sistema garantiza:
-1. **Un Único Administrador General:** Cuenta con el control total de la estación (ingreso y escaneo de guías, asignación de carga, control de asistencia, catálogo de personal y liquidación general de nómina).
+La plataforma está diseñada para sustituir el uso de hojas de cálculo (Excel) y registros físicos en papel, implementando una arquitectura cliente-servidor en 3 capas con control de acceso basado en roles (**RBAC**) de tres roles: Administrador, Operador y Repartidor. La puesta en producción en la empresa y su aceptación por el personal operativo están pendientes (véase la sección 12). El sistema ofrece:
+1. **Un Único Administrador General:** Cuenta con el control total de la estación (alta de guías, asignación de carga, control de asistencia, catálogo de personal y liquidación de nómina). El sistema crea un solo administrador inicial y la API no permite crear otros.
 2. **Portal Personalizado del Repartidor:** Cada repartidor ingresa con sus credenciales y visualiza de forma estricta y transparente **únicamente sus ingresos y su ruta**: cuánto va a cobrar al día, cuánto lleva acumulado a la semana, su porcentaje personal de efectividad de entrega y el detalle de sus paquetes asignados.
 3. **Control Anti-Pérdidas y Trazabilidad:** Registro de cada código de guía de Mercado Libre y bitácora histórica de movimientos (*quién, cuándo y por qué*).
-4. **Diseño Ejecutivo "Dark Teal Glassmorphism":** Interfaz de alto impacto visual inspirada en tableros analíticos modernos (*Code XR Admin*), gráficos interactivos en tiempo real con *Chart.js* y exportación formal a formatos Excel (CSV) y recibos oficiales de nómina imprimibles.
+4. **Diseño Ejecutivo "Dark Teal Glassmorphism":** Interfaz inspirada en tableros analíticos modernos (*Code XR Admin*), gráficos interactivos con *Chart.js* y exportación a CSV (compatible con Excel) y recibo semanal de nómina imprimible desde el navegador.
 
 ---
 
@@ -72,9 +72,9 @@ Antes de la implementación de esta plataforma, la empresa BDO gestionaba la ope
 
 ### 3.2 Justificación Técnica y Operativa
 La ingeniería de software aplicada permite centralizar la información en una base de datos relacional con integridad referencial ACID. Al proveer una plataforma web responsive:
-* Se agiliza la recepción en bodega mediante escáner de códigos de barras con respuesta acústica.
+* Se agiliza la recepción en bodega mediante captura de la guía con lector de código de barras (que funciona como teclado) o por teclado, con respuesta acústica.
 * Se garantiza confidencialidad y orden: los repartidores solo ven sus números personales y su corte, mientras que la administración mantiene la supervisión global.
-* Se automatiza el cálculo de nómina diario y semanal, ahorrando tiempo operativo y generando recibos de pago con validez interna.
+* Se automatiza el cálculo de nómina diario y semanal, ahorrando tiempo operativo y generando un recibo semanal imprimible para uso interno.
 
 ---
 
@@ -85,11 +85,11 @@ Desarrollar e implementar un sistema web integral de gestión logística y contr
 
 ### 4.2 Objetivos Específicos
 1. Levantar los requerimientos funcionales y reglas de negocio del proceso de despacho y liquidación de BDO Soluciones Efectivas.
-2. Diseñar un modelo de base de datos relacional robusto con tablas normalizadas para roles, usuarios, asistencia, paquetes, bitácora y cortes de nómina.
-3. Desarrollar la lógica de negocio backend con endpoints REST para autenticación segura (BCrypt/JWT), gestión de inventario y liquidación monetaria.
+2. Diseñar un modelo de base de datos relacional robusto con tablas normalizadas para roles, usuarios, asistencia, paquetes, bitácora, cortes de nómina y sesiones.
+3. Desarrollar la lógica de negocio backend con endpoints REST para autenticación segura (contraseñas con scrypt y sesiones con token opaco de 8 horas almacenado como hash), gestión de inventario y liquidación monetaria.
 4. Diseñar y construir una interfaz de usuario estética, adaptable y moderna (*Dark Teal Glassmorphic*), con gráficas interactivas y tableros en tiempo real.
-5. Implementar el control de acceso basado en roles (RBAC) garantizando que solo exista un Administrador General con control total y que los repartidores accedan a una vista exclusiva con sus ganancias, efectividad y paquetes asignados.
-6. Incorporar herramientas de exportación de datos en formato Excel (CSV) y generación de comprobantes formales de nómina imprimibles.
+5. Implementar el control de acceso basado en roles (RBAC) garantizando que el sistema opere con un solo Administrador General (el inicial) con control total y que los repartidores accedan a una vista exclusiva con sus ganancias, efectividad y paquetes asignados.
+6. Incorporar herramientas de exportación de datos en formato Excel (CSV) y recibo semanal de nómina imprimible.
 7. Elaborar el manual técnico y la documentación formal requerida por el Tecnológico de Estudios Superiores de Ixtapaluca para la acreditación de la Residencia Profesional.
 
 ---
@@ -99,38 +99,38 @@ Desarrollar e implementar un sistema web integral de gestión logística y contr
 ### 5.1 Requerimientos Funcionales (RF)
 
 * **RF-01: Autenticación Segura y Control de Acceso (RBAC):**
-  Inicio de sesión mediante correo o matrícula con hash de contraseña. Detección automática del rol: Administrador General vs Repartidor.
+  Inicio de sesión mediante correo o matrícula. Contraseñas con hash scrypt y sal por usuario; la sesión usa un token opaco (8 horas) del que solo se guarda su hash. Cambio de contraseña obligatorio en el primer inicio, tras un restablecimiento y para cuentas migradas con hash antiguo. Tras 5 intentos fallidos se responde 429 temporalmente. El rol (Administrador, Operador o Repartidor) determina qué módulos y endpoints están disponibles.
 * **RF-02: Regla de Administrador Único:**
-  El sistema restringe la existencia de un solo Administrador General (`admin@bdo.com.mx` / `ADM-001`). Los registros abiertos solo permiten altas para el rol de Repartidor u Operador de Almacén.
+  Con la base vacía se crea un solo administrador (`ADM-001` / `admin@bdo.com.mx`). Solo el administrador da de alta cuentas, y únicamente con rol Operador o Repartidor; no existe autorregistro público.
 * **RF-03: Escaneo y Recepción Rápida de Guías ML:**
-  Formulario de alta rápida optimizado para lector de código de barras físico o entrada por teclado, con validación de duplicados y alerta auditiva de confirmación.
+  Alta individual y recepción por lote (1 a 500 paquetes), con validación de guía única (409 si se repite) y aviso sonoro de confirmación. Un lector de código de barras que emule teclado puede usarse en el campo de guía; no se ha probado con un lector físico.
 * **RF-04: Asignación Condicionada de Carga:**
-  Solo se permite asignar paquetes a repartidores activos que cuenten con registro de asistencia en la jornada.
+  Solo se permite asignar paquetes a repartidores activos con asistencia de hoy `PRESENTE` o `RETARDO` (si no, la API responde 422).
 * **RF-05: Trazabilidad y Bitácora Histórica (Cero Pérdidas):**
-  Cada cambio de estado (`EN_BODEGA`, `ASIGNADO`, `EN_RUTA`, `ENTREGADO`, `RECHAZADO`, `NO_ENTREGADO`) se registra en la tabla `bitacora_movimientos` con fecha, hora, usuario responsable y justificación.
+  Cada cambio de estado (`EN_BODEGA`, `ASIGNADO`, `EN_RUTA`, `ENTREGADO`, `RECHAZADO`, `NO_ENTREGADO`, `DEVUELTO`) se registra en `bitacora_movimientos` con fecha, hora, usuario que lo ejecuta, justificación y `id_repartidor` (quién tenía el paquete en ese momento).
 * **RF-06: Portal Individual del Repartidor:**
   El repartidor visualiza:
   - Cuánto va a cobrar en el día actual ($\text{Entregados hoy} \times \text{Tarifa}$).
-  - Cuánto lleva acumulado en la semana en curso (Lunes a Sábado).
+  - Cuánto lleva acumulado en la semana en curso (Lunes a Sábado; el domingo solo si hubo actividad).
   - Su porcentaje personal de efectividad de entrega: $\frac{\text{Entregados}}{\text{Asignados}} \times 100\%$.
   - Su lista de paquetes asignados para marcar entrega o reportar incidencias.
 * **RF-07: Corte de Nómina General y Supervisión Administrativa:**
-  El Administrador visualiza la tabla completa de payouts de todos los repartidores, comisiones globales, gráficas analíticas y opciones para liquidar individual o masivamente.
+  El Administrador visualiza la tabla de pagos de todos los repartidores, gráficas analíticas y puede liquidar individualmente (con bono o descuento y observación) o todo lo pendiente de una fecha sin bonos ni descuentos. Reglas de pago: un corte paga una sola vez cada entrega (queda marcada con `id_corte`); las entregas posteriores a la fecha de un corte pasan al siguiente corte; no se sobrescribe un corte existente (409); los rechazos se atribuyen al repartidor que tenía el paquete en ese momento, aunque después se reasigne.
 * **RF-08: Exportación y Emisión de Comprobantes:**
-  Descarga inmediata de inventarios y cortes a formato `.csv` compatible con Excel con codificación UTF-8 BOM, y generación de comprobante formal imprimible con firma de conformidad.
+  Descarga de inventario y cortes a `.csv` con codificación UTF-8 con BOM, y recibo semanal imprimible desde el navegador con espacios para firma.
 
 ### 5.2 Requerimientos No Funcionales (RNF)
 
 * **RNF-01: Seguridad y Confidencialidad:**
-  Protección de contraseñas con algoritmos de hashing seguro (BCrypt/SHA-256). Estricta separación de datos: ningún repartidor puede ver los ingresos de otros compañeros ni la facturación global de la empresa.
+  Contraseñas con scrypt (n=2^14, r=8, p=1) y sal aleatoria por usuario. Sesiones con token opaco de 8 horas guardado como SHA-256 en la tabla `sesiones`; se invalidan al desactivar o restablecer la contraseña de un usuario. Límite de intentos fallidos (429), cuerpo máximo de 1 MB y validación de entradas en el servidor. Un repartidor solo accede a sus propios paquetes (404 con los ajenos) y a su propia nómina; el Operador no accede a nómina. Limitación: el servidor habla HTTP sin cifrado; para uso en red debe emplearse una red de confianza o un proxy inverso con HTTPS.
 * **RNF-02: Rendimiento:**
-  Tiempos de respuesta de la API REST menores a 300 ms en operaciones de consulta e inserción de guías.
+  Objetivo: respuesta de la API menor a 300 ms en consultas e inserción de guías. Medición con 5,000 paquetes en una base de prueba: listado de paquetes 73–107 ms, dashboard 30–43 ms, nómina 18–23 ms (equipo de desarrollo; no se midió en el equipo de la empresa ni con usuarios concurrentes reales).
 * **RNF-03: Usabilidad y Experiencia de Usuario (UX):**
   Interfaz responsive adaptada a pantallas móviles y de escritorio, siguiendo el patrón de diseño *Dark Teal Glassmorphism* con tipografía *Plus Jakarta Sans*.
 * **RNF-04: Integridad de Datos:**
-  Transacciones atómicas y restricciones de clave foránea (`ON UPDATE CASCADE`, `ON DELETE RESTRICT`) para prevenir registros huérfanos.
-* **RNF-05: Portabilidad y Arquitectura Híbrida:**
-  Capacidad de ejecutarse localmente mediante servidor Python (`server.py`), en producción con Node.js/MySQL, o en hostings estáticos (GitHub Pages/Vercel) con persistencia reactiva.
+  Escrituras atómicas (si una operación falla no se guarda nada), claves foráneas activas (`PRAGMA foreign_keys=ON`), restricciones `UNIQUE` (guía, asistencia por usuario y fecha, corte por repartidor y fecha) y respaldo en línea con verificación de integridad (`respaldar.py`).
+* **RNF-05: Portabilidad:**
+  El sistema activo se ejecuta con Python (solo biblioteca estándar) y SQLite mediante `server.py`, que sirve también el frontend. No funciona en hostings estáticos (GitHub Pages, Vercel) ni sin conexión al servidor. El navegador necesita internet para cargar Tailwind CSS, Chart.js y FontAwesome desde CDN. La carpeta `backend/` (Node.js/Express/MySQL) es una referencia sin terminar y no es el servidor en uso.
 
 ---
 
@@ -150,36 +150,40 @@ El sistema implementa una **Arquitectura en 3 Capas Desacopladas**:
                                v
 +---------------------------------------------------------------+
 |                 CAPA DE LÓGICA DE NEGOCIO                     |
-|  - Servidor HTTP con arquitectura multi-hilo (Threading)      |
-|  - Middleware de Autenticación y Autorización (RBAC)          |
-|  - Controladores: Auth, Paquetes, Asistencia, Cortes, Nómina  |
+|  - Servidor HTTP multi-hilo de la biblioteca estándar Python  |
+|  - Verificación de sesión y rol por ruta (deny by default)    |
+|  - Módulos: Auth, Paquetes, Asistencia, Cortes, Nómina        |
 +---------------------------------------------------------------+
                                |
-                               | (Conexión / Pool Transaccional)
+                               | (Conexión SQLite, escrituras transaccionales)
                                v
 +---------------------------------------------------------------+
 |                 CAPA DE PERSISTENCIA DE DATOS                 |
-|  - SQLite 3 (Entorno Local Ágil 'logistica.db')               |
-|  - MySQL 8.0+ / MariaDB (Entorno Empresarial 'schema.sql')    |
+|  - SQLite 3 ('logistica.db'), único motor activo              |
+|  - (Referencia sin terminar: backend/ Node.js + MySQL)        |
 +---------------------------------------------------------------+
 ```
 
+El rol de cada usuario se guarda en `usuarios.id_rol` (1 = ADMINISTRADOR, 2 = OPERADOR, 3 = REPARTIDOR). Cada ruta de la API declara los roles permitidos y toda ruta no declarada se rechaza.
+
 ### Matriz de Roles y Permisos (RBAC)
 
-| Módulo / Funcionalidad | Administrador General (Único) | Operador de Bodega | Repartidor de Ruta |
+| Módulo / Funcionalidad | Administrador (único) | Operador de Bodega | Repartidor de Ruta |
 | :--- | :---: | :---: | :---: |
-| **Inicio de Sesión y Perfil** | ✅ Sí | ✅ Sí | ✅ Sí |
-| **Corte de Nómina General & Payouts** | ✅ Sí (Todos los empleados) | ❌ No | ❌ No |
-| **Mi Nómina Semanal y Ganancia Diaria** | ✅ Sí (Auditoría de todos) | ❌ No | ✅ Sí (Únicamente lo suyo) |
-| **Escanear / Ingresar Guía ML** | ✅ Sí | ✅ Sí | ❌ No |
-| **Inventario General de Bodega** | ✅ Sí | ✅ Sí | ❌ No (Solo ve sus paquetes) |
-| **Asignar Paquetes a Repartidor** | ✅ Sí | ✅ Sí | ❌ No |
-| **Marcar Paquete como Entregado** | ✅ Sí | ✅ Sí | ✅ Sí (Solo sus paquetes) |
-| **Reportar Rechazo / Incidencia** | ✅ Sí | ✅ Sí | ✅ Sí (Con motivo obligatorio) |
-| **Control de Asistencia del Personal** | ✅ Sí | ✅ Sí | ❌ No |
-| **Directorio y Configuración de Tarifas** | ✅ Sí | ❌ No | ❌ No |
-| **Exportar CSV y Liquidar Todo** | ✅ Sí | ❌ No | ❌ No |
-| **Imprimir Recibo de Nómina** | ✅ Sí | ❌ No | ✅ Sí (Su propio ticket) |
+| Inicio de sesión, perfil y cambio de contraseña propia | Sí | Sí | Sí |
+| Corte general de nómina, liquidar, historial de cortes, dashboard | Sí | No | No |
+| Nómina semanal y cobro diario | Sí (elige repartidor) | No | Sí (solo la propia) |
+| Alta individual y por lote de paquetes | Sí | Sí | No |
+| Inventario general, bodega y agencias | Sí | Sí | No (solo ve sus paquetes) |
+| Asignar y reasignar paquetes | Sí | Sí | No |
+| Iniciar ruta y marcar entregado | Sí | Sí | Sí (solo sus paquetes) |
+| Rechazar / no entregado (motivo obligatorio) | Sí | Sí | Sí (solo sus paquetes) |
+| Regresar a bodega y marcar DEVUELTO | Sí | Sí | No |
+| Revertir una entrega (aún sin corte, con motivo) | Sí | No | No |
+| Control de asistencia | Sí | Sí | No |
+| Alta, edición, activación y restablecimiento de contraseña de usuarios; tarifas | Sí | No | No |
+| Exportar CSV (inventario / cortes) | Sí / Sí | Inventario / No | No |
+| Imprimir recibo semanal | Sí | No | Sí (el propio) |
 
 ---
 
@@ -195,6 +199,8 @@ erDiagram
     USUARIOS ||--o{ CORTES_CAJA : "recibe_pago"
     PAQUETES ||--o{ BITACORA_MOVIMIENTOS : "posee_trazabilidad"
     USUARIOS ||--o{ BITACORA_MOVIMIENTOS : "ejecuta_cambio"
+    USUARIOS ||--o{ SESIONES : "inicia"
+    CORTES_CAJA ||--o{ PAQUETES : "liquida"
 
     ROLES {
         int id_rol PK
@@ -209,6 +215,8 @@ erDiagram
         string apellidos
         string email UK
         string password_hash
+        string agencia_asignada
+        int debe_cambiar_password
         string telefono
         int id_rol FK
         decimal tarifa_paquete
@@ -237,8 +245,14 @@ erDiagram
         int id_repartidor FK
         string estado_paquete
         string motivo_incidencia
+        string agencia
+        string etiqueta_ruta
+        string hub_estacion
         timestamp fecha_ingreso
         timestamp fecha_entrega
+        timestamp fecha_rechazo
+        int reasignado
+        int id_corte FK
     }
 
     BITACORA_MOVIMIENTOS {
@@ -249,6 +263,7 @@ erDiagram
         int id_usuario FK
         string motivo
         timestamp fecha_movimiento
+        int id_repartidor
     }
 
     CORTES_CAJA {
@@ -268,182 +283,195 @@ erDiagram
         string observaciones
         int id_administrador FK
     }
+
+    SESIONES {
+        string token_hash PK
+        int id_usuario FK
+        real expira
+    }
 ```
 
 ### 7.2 Diccionario de Datos DDL
 
 1. **`roles`**: Almacena los niveles de acceso del sistema: `ADMINISTRADOR` (1), `OPERADOR` (2), `REPARTIDOR` (3).
-2. **`usuarios`**: Almacena los datos del personal operativo. Contiene el campo `tarifa_paquete` (por defecto \$18.00 - \$20.00 MXN) que determina la compensación por paquete entregado.
+2. **`usuarios`**: Personal del sistema. `tarifa_paquete` (por defecto \$18.00 MXN, configurable por el administrador) determina la compensación por entrega; `agencia_asignada` (Biker, Juquila, BDO); `debe_cambiar_password` (1 obliga a cambiar la contraseña antes de usar el sistema); `password_hash` guarda `scrypt$n$r$p$sal$hash`.
 3. **`asistencia`**: Controla el marcaje diario del personal (`PRESENTE`, `RETARDO`, `FALTA`, `JUSTIFICANTE`). Posee restricción `UNIQUE(id_usuario, fecha)` para impedir registros duplicados en el mismo día.
-4. **`paquetes`**: Inventario de guías de Mercado Libre. Su campo `codigo_guia` es único. Los estados permitidos son: `EN_BODEGA`, `ASIGNADO`, `EN_RUTA`, `ENTREGADO`, `RECHAZADO`, `NO_ENTREGADO`.
-5. **`bitacora_movimientos`**: Garantiza la trazabilidad total. Guarda el estado previo, estado nuevo, fecha/hora y el usuario que realizó el cambio.
-6. **`cortes_caja`**: Consolida los cortes de liquidación por repartidor, con desglose de entregados, tarifa, bonos, descuentos y total neto liquidado.
+4. **`paquetes`**: Inventario de guías de Mercado Libre. Su campo `codigo_guia` es único. Los estados permitidos son: `EN_BODEGA`, `ASIGNADO`, `EN_RUTA`, `ENTREGADO`, `RECHAZADO`, `NO_ENTREGADO`, `DEVUELTO`. Incluye `agencia`, `reasignado` e `id_corte` (corte que pagó la entrega; nulo mientras no se liquide).
+5. **`bitacora_movimientos`**: Garantiza la trazabilidad total. Guarda el estado previo, estado nuevo, fecha/hora, el usuario que realizó el cambio y `id_repartidor` (quién tenía el paquete en ese momento, base para atribuir rechazos).
+6. **`cortes_caja`**: Consolida los cortes de liquidación por repartidor, con desglose de entregados, tarifa, bonos, descuentos y total neto liquidado. Restricción `UNIQUE(id_repartidor, fecha_corte)`.
+7. **`sesiones`**: Sesiones activas; guarda el SHA-256 del token (nunca el token), el usuario y la expiración (8 horas).
 
 ---
 
 ## 8. ESPECIFICACIÓN EXHAUSTIVA DE LA API REST
 
-| Método | Endpoint | Roles Autorizados | Descripción Funcional |
+Contrato completo en `API.md`. Autenticación: `Authorization: Bearer <token>`. Roles: ADMIN, OPERADOR, REPARTIDOR. Errores: `{ok:false, mensaje}`; códigos 400, 401, 403 (incluye `CAMBIAR_PASSWORD`), 404, 408, 409, 413, 422 (repartidor sin asistencia), 429.
+
+| Método | Endpoint | Roles | Descripción |
 | :--- | :--- | :--- | :--- |
-| **POST** | `/api/auth/login` | Público | Autenticación con identificador y contraseña. Retorna token y datos del usuario con su rol. |
-| **POST** | `/api/auth/registro` | Público | Alta de nuevo personal. Solo permite roles de Repartidor u Operador (fuerza rol 3 si intentan admin). |
-| **GET** | `/api/dashboard/metricas` | `ADMINISTRADOR` | Métricas consolidadas en tiempo real: conteo de paquetes, efectividad, asistencia y payouts. |
-| **GET** | `/api/paquetes` | Todos | Listado de paquetes. En backend y frontend se filtra automáticamente según rol. |
-| **POST** | `/api/paquetes` | `ADMINISTRADOR`, `OPERADOR` | Ingreso y escaneo de guía de Mercado Libre. Crea registro en bitácora. |
-| **PATCH**| `/api/paquetes/:id/asignar`| `ADMINISTRADOR`, `OPERADOR` | Asigna carga a un repartidor previa validación de asistencia de hoy. |
-| **PATCH**| `/api/paquetes/:id/estatus`| Todos | Cambio de estado de paquete. Obliga a capturar motivo si es `RECHAZADO` o `NO_ENTREGADO`. |
-| **GET** | `/api/paquetes/:id/historial`| Todos | Consulta la bitácora completa de movimientos de una guía para cero pérdidas. |
-| **GET** | `/api/cortes/calcular-preliminar`| `ADMINISTRADOR`, `REPARTIDOR` | Calcula la liquidación del día: $(\text{Entregados} \times \text{Tarifa})$. |
-| **POST** | `/api/cortes` | `ADMINISTRADOR` | Cierra y guarda formalmente el corte de caja de un repartidor. |
-| **GET** | `/api/usuarios/repartidores-activos`| `ADMINISTRADOR` | Plantilla de repartidores cruzada con el estado de asistencia de hoy. |
-| **POST** | `/api/asistencia` | `ADMINISTRADOR`, `OPERADOR` | Registro y actualización rápida de asistencia e incidencias. |
+| GET | `/api/health` | Público | Estado del servicio |
+| POST | `/api/auth/login` | Público | Identificador (correo o matrícula) y contraseña; devuelve token y usuario |
+| GET | `/api/auth/perfil` | Todos | Datos del usuario en sesión |
+| POST | `/api/auth/logout` | Todos | Cierra la sesión |
+| POST | `/api/auth/cambiar-password` | Todos | Cambio de contraseña propia (a los 5 fallos, 429) |
+| GET | `/api/paquetes` | Todos | Listado con filtros; el repartidor solo ve los suyos |
+| POST | `/api/paquetes` | ADMIN, OPERADOR | Alta individual (guía única, 409 si se repite) |
+| POST | `/api/paquetes/lote` | ADMIN, OPERADOR | Recepción por lote (1 a 500) por agencia |
+| GET | `/api/paquetes/:id/historial` | Todos | Bitácora de movimientos; `:id` es id o guía |
+| PATCH | `/api/paquetes/:id/asignar` | ADMIN, OPERADOR | Asigna desde EN_BODEGA/ASIGNADO; exige asistencia de hoy (422) |
+| PATCH | `/api/paquetes/:id/reasignar` | ADMIN, OPERADOR | Reasigna desde RECHAZADO, NO_ENTREGADO o EN_BODEGA |
+| PATCH | `/api/paquetes/:id/rechazar` | Todos | Rechazo con motivo (mínimo 5 caracteres) |
+| PATCH | `/api/paquetes/:id/estatus` | Todos | Cambio de estado según matriz de transiciones y permisos |
+| GET | `/api/bodega/rechazados` | ADMIN, OPERADOR | Paquetes en bodega o rechazados pendientes |
+| GET | `/api/agencias/resumen` | ADMIN, OPERADOR | Totales por agencia |
+| GET / POST | `/api/asistencia` | ADMIN, OPERADOR | Consulta y registro (alta o actualización por usuario y fecha) |
+| GET | `/api/usuarios/repartidores-activos` | ADMIN, OPERADOR | Repartidores con asistencia de hoy y carga |
+| GET / POST | `/api/usuarios` | ADMIN | Listado y alta (solo OPERADOR o REPARTIDOR; nace con cambio de contraseña obligatorio) |
+| PUT | `/api/usuarios/:id` | ADMIN | Edición parcial (nombre, correo, teléfono, tarifa, agencia) |
+| PATCH | `/api/usuarios/:id/estado` | ADMIN | Activar o desactivar (cierra sus sesiones) |
+| POST | `/api/usuarios/:id/restablecer-password` | ADMIN | Contraseña temporal; fuerza cambio y cierra sesiones |
+| GET | `/api/cortes/calcular-preliminar` | ADMIN, REPARTIDOR | Cálculo previo (el repartidor, solo el propio) |
+| GET | `/api/cortes/pendientes` | ADMIN | Repartidores con pagos pendientes en una fecha |
+| POST | `/api/cortes` | ADMIN | Liquida a un repartidor (bono, descuento y observación opcionales) |
+| POST | `/api/cortes/liquidar-todo` | ADMIN | Liquida atómicamente a todos los pendientes sin bono ni descuento |
+| GET | `/api/cortes` | ADMIN | Historial de cortes |
+| GET | `/api/nomina/semanal` | ADMIN, REPARTIDOR | Nómina semanal día por día (el repartidor, solo la propia) |
+| GET | `/api/dashboard/metricas` | ADMIN | Métricas, rendimiento por repartidor, últimos 6 meses y finanzas |
+
+Transiciones de estado: ASIGNADO a EN_RUTA; ASIGNADO o EN_RUTA a ENTREGADO, RECHAZADO o NO_ENTREGADO; RECHAZADO o NO_ENTREGADO a EN_BODEGA (solo personal); EN_BODEGA, RECHAZADO o NO_ENTREGADO a DEVUELTO (solo personal); ENTREGADO a EN_RUTA (solo ADMIN, con motivo, si aún no está en un corte). Cualquier otra combinación responde 409.
 
 ---
 
 ## 9. DESCRIPCIÓN DE MÓDULOS E INTERFACES DESARROLLADAS
 
-### 9.1 Módulo de Autenticación con Detección Automática de Rol
-* Permite el ingreso mediante correo o matrícula institucional.
-* Incluye botones de prueba rápida para evaluar el sistema con los diferentes perfiles:
-  - **Administrador General:** David Eduardo Gil Matias (`admin@bdo.com.mx` / `Admin1234#`).
-  - **Repartidor 1:** Alejandro Torres López (`repartidor1@bdo.com.mx` / `Admin1234#`).
-  - **Repartidor 2:** Jorge Luis Pérez Morales (`repartidor2@bdo.com.mx` / `Admin1234#`).
+### 9.1 Módulo de Autenticación
+* Ingreso con "Correo o matrícula de empleado" y "Contraseña". No hay autorregistro ni credenciales publicadas en la pantalla.
+* Con la base vacía, el sistema crea solo el administrador `ADM-001` (`admin@bdo.com.mx`). Su contraseña sale de la variable de entorno `ADMIN_PASSWORD` o, si no existe, se genera al azar y se muestra una sola vez en la consola del servidor. El primer inicio de sesión obliga a cambiarla.
+* El modo `python server.py --demo` (solo con la tabla de usuarios vacía) carga datos de demostración con tres roles (administrador, operador y tres repartidores) para pruebas y capacitación; no debe usarse en producción.
+* La sesión caduca a las 8 horas, y se cierra si el usuario es desactivado o su contraseña restablecida.
 
 ### 9.2 Módulo Financiero y Corte de Nómina General (Supervisión)
-* **4 Tarjetas KPI Superiores:** Facturación Total de Agencia, Paquetes en Bodega, Total Nómina Liquidada y Tarifa Promedio por Paquete.
-* **Gráfica de Comisiones por Jornada:** Construida con *Chart.js*, muestra el volumen y comisiones en barras de color azul cielo.
-* **Donut de Efectividad Logística:** Muestra el porcentaje de paquetes entregados con éxito (84%+) vs en ruta vs rechazados.
-* **Tabla de Agent Payouts:** Filtros inmediatos tipo cápsula (`Todos`, `Pendientes`, `Con Rechazos`, `Pagados`). Permite liquidar individualmente o con el botón *"Liquidar Todo Pendiente"*.
+* **Tarjetas KPI:** Entregas del mes, Nómina liquidada en el mes, Pendiente por liquidar, Tarifa promedio por paquete y Repartidores activos.
+* **Gráficas (Chart.js):** nómina liquidada y entregas por mes (últimos 6 meses) y distribución de paquetes por estado. La efectividad se calcula con los datos reales del día; no hay cifras fijas.
+* **Pagos a repartidores:** tabla por fecha de corte con filtros `Todos`, `Pendientes`, `Con rechazos` y `Pagados`. Permite "Liquidar" individualmente (con bono o descuento y observación obligatoria) o "Liquidar todo pendiente" (sin bonos ni descuentos). Historial de cortes con exportación a CSV.
 
-### 9.3 Módulo de Escaneo Rápido de Guías Mercado Libre
-* Campo optimizado con auto-enfoque y tecla **Enter** para lectura continua con lector láser.
-* Emite un tono sonoro sintético (*Web Audio API*) a 1760 Hz para confirmar la recepción exitosa del paquete en almacén.
-* Asignación inmediata opcional a repartidores presentes en patio de carga.
+### 9.3 Módulo de Registro de Guías Mercado Libre
+* Campo de guía con Enter para captura continua; sirve un lector de código de barras que emule teclado (no probado con lector físico).
+* Tono sintético (Web Audio API) al confirmar el ingreso.
+* Asignación inmediata opcional a un repartidor con asistencia de hoy.
 
-### 9.4 Módulo de Inventario y Trazabilidad (Cero Pérdidas)
-* Tabla dinámica con filtros por estado y buscador en vivo.
-* Cada fila cuenta con botones de acción para confirmar entrega, reportar rechazo y desplegar la ventana modal de bitácora histórica.
+### 9.4 Módulo de Inventario y Trazabilidad
+* Tabla con búsqueda y filtros por agencia y estado, exportable a CSV.
+* Cada fila permite asignar, rechazar, devolver, revertir entrega (solo administrador) y abrir el historial (bitácora) del paquete.
 
-### 9.7 Módulo de Recepción Multimodal por Agencias (Biker, Juquila y BDO)
-La estación logística opera como centro de consolidación para 3 agencias operativas:
-1. **Agencia Biker:** Rutas rápidas urbanas operadas en motocicleta.
-2. **Agencia Juquila:** Rutas foráneas y de alta densidad (ej. Chalco, San Marcos).
-3. **Agencia BDO:** Rutas locales directas en Zoquiapan e Ixtapaluca Centro.
+### 9.5 Módulo de Recepción por Agencias (Biker, Juquila y BDO)
+La estación consolida paquetes de 3 agencias operativas: **Biker** (rutas rápidas urbanas en motocicleta), **Juquila** (rutas foráneas, p. ej. Chalco) y **BDO** (rutas locales de Zoquiapan e Ixtapaluca Centro). Hay dos modalidades de ingreso:
+* **Recepción por lote:** el usuario indica agencia, cantidad (1 a 500) y zona, y opcionalmente un repartidor; el sistema genera guías secuenciales (por ejemplo "hoy llegaron 34 paquetes de Juquila").
+* **Ingreso individual:** captura guía, etiqueta de ruta, destinatario, dirección, C.P. y zona, tomando como modelo la etiqueta de Mercado Libre (hub SMX2).
 
-El sistema implementa dos modalidades de ingreso:
-* **Recepción Masiva por Lote:** El Administrador ingresa la recepción diaria por volumen (ej. *"Hoy llegaron 34 paquetes de la agencia Juquila"*), asignándolos inmediatamente a un chofer o resguardándolos en Bodega Central con generación automática de folios secuenciales.
-* **Escaneo Individual de Etiqueta Mercado Libre:** Basado exactamente en el estándar de paquetería de Mercado Libre Fulfillment (Hub SMX2, lote FCD02), capturando código de guía (ej. `47785072515`), etiqueta de ruta (ej. `#DC211_64`), destinatario (`Diego Andrés`), CP y dirección.
+### 9.6 Módulo de Bodega Central y Reasignación de Rechazos
+Un paquete rechazado o no entregado regresa físicamente a bodega y aparece en "Bodega y reasignación" con su motivo. Desde ahí el administrador u operador puede **Reasignar** a otro repartidor para un segundo intento (se marca como reasignado), **Regresar a bodega** (quita el repartidor previo) o **Devolver** el paquete (estado final `DEVUELTO`, con motivo).
 
-### 9.8 Módulo de Bodega Central y Reasignación de Rechazos (Segundo Día / 2do Intento)
-Cuando un repartidor no logra entregar un paquete en su jornada (ej. por cliente ausente o dirección incompleta), el paquete es registrado como `RECHAZADO` y regresa físicamente a Bodega Central.
-Al día siguiente, el Administrador cuenta con un tablero de control para:
-1. Auditar qué paquetes quedaron en bodega y cuál fue el motivo de rechazo registrado.
-2. **Reasignar a Nueva Ruta:** El Administrador decide con un clic qué paquetes salen nuevamente a reparto y a qué chofer se le asignan para su segundo intento.
-3. **Mantener en Bodega o Devolución:** Resguardar paquetes que requieran aclaración de domicilio o devolución definitiva al Cedis Central SMX2.
-
-### 9.9 Alta y Gestión de Personal Exclusiva por el Administrador
-Para garantizar la seguridad y control de la estación, se eliminó el autorregistro público en la pantalla de inicio de sesión. 
-* El acceso al sistema se realiza a través de credenciales oficiales otorgadas por el Administrador.
-* Desde el panel administrativo, el Administrador da de alta a nuevos repartidores definiendo su matrícula (`REP-XXX`), nombre, correo, teléfono, agencia asignada (`Biker`, `Juquila`, `BDO`) y tarifa de comisión unitaria ($18.00 o $20.00 MXN), encriptando su contraseña mediante SHA-256.
+### 9.7 Alta y Gestión de Personal (solo Administrador)
+Desde "Cuentas y personal" el administrador da de alta operadores y repartidores (matrícula, nombre, correo, teléfono, agencia y tarifa por paquete mayor a cero), edita datos, activa o desactiva cuentas (no puede desactivarse a sí mismo ni a un repartidor con paquetes asignados o en ruta) y restablece contraseñas temporales. Toda cuenta nueva o restablecida debe cambiar su contraseña al iniciar sesión.
 
 ---
 
 ## 10. PORTAL DEL REPARTIDOR Y CÁLCULO DE NÓMINA
 
-El módulo **"Mi Nómina Semanal"** atiende con exactitud la solicitud operativa de BDO: que los repartidores conozcan sus números en tiempo real y con total claridad.
+El módulo "Nómina y cobro" permite al repartidor consultar sus propios números; el administrador puede elegir a cualquier repartidor.
 
-### 10.1 Tarjetas Informativas del Repartidor
-1. **A Cobrar Hoy (Día Actual):**
-   Muestra el cobro generado en la jornada actual:
-   $$\text{Pago del Día} = \text{Paquetes Entregados Hoy} \times \text{Tarifa del Repartidor}$$
-2. **Acumulado a la Semana:**
-   Suma las ganancias de Lunes a Sábado de la semana en curso.
-3. **Porcentaje de Efectividad de Entrega:**
-   Calcula la tasa de éxito del repartidor:
-   $$\text{Efectividad Personal} = \left(\frac{\text{Entregados Semanales}}{\text{Asignados Semanales}}\right) \times 100\%$$
-   Si supera el 90%, despliega la insignia verde *"Nivel Excelente (Mercado Libre)"*.
-4. **Total de Paquetes Entregados:** Conteo global de paquetes puestos en manos del comprador.
+### 10.1 Tarjetas informativas
+1. **Cobro del día:** $\text{Entregados hoy} \times \text{Tarifa}$.
+2. **Acumulado de la semana** (lunes a sábado; el domingo solo si hubo actividad).
+3. **Efectividad:** $\frac{\text{Entregados}}{\text{Asignados}} \times 100\%$ con un decimal (0 si no hay asignados). Insignias: "Nivel excelente" (90% o más), "Nivel bueno" (70% o más) y "Por mejorar".
+4. **Total de paquetes entregados.**
 
-### 10.2 Desglose del Corte de la Semana (Día por Día)
-Presenta una tabla de 6 columnas (Lunes a Sábado) con:
-* Día y Fecha
-* Paquetes Asignados
-* Paquetes Entregados
-* Rechazos en Domicilio
-* Efectividad (%)
-* Tarifa Aplicada (\$ MXN)
-* Paga Ganada en el Día (\$ MXN)
-* Estatus de Liquidación (`Liquidado` / `Por Liquidar`)
+### 10.2 Reglas de cálculo
+* **Entregas:** se atribuyen por la fecha de `fecha_entrega` y por el repartidor que las entregó.
+* **Rechazados del día:** paquetes distintos con movimiento RECHAZADO o NO_ENTREGADO ese día con ese repartidor, aunque luego se reasignen a otro (el rechazo queda atribuido al repartidor original).
+* **Asignados del día:** entregados + rechazados (sin contar dos veces lo que él mismo entregó ese día) + (solo hoy) sus paquetes actuales ASIGNADO o EN_RUTA.
+* **Corte (liquidación):** un corte de (repartidor, fecha) paga **una sola vez** todas las entregas sin corte con fecha de entrega menor o igual a la fecha del corte, y las marca con `id_corte`. Una entrega tardía posterior a un corte se paga en el siguiente. No se puede crear dos veces el corte del mismo repartidor y fecha (409). Importes, conteos y tarifa los calcula el servidor; bono y descuento exigen observación y el descuento no puede superar subtotal más bono.
+* **Tarifa:** lo ya pagado conserva la tarifa de su corte; lo pendiente usa la tarifa vigente del repartidor.
+* **Neto semanal:** pagado + bonos - descuentos, con bonos y descuentos de los cortes cuya fecha cae en la semana.
 
-### 10.3 Comprobante de Nómina Semanal Imprimible
-Al presionar el botón **"Imprimir Recibo Semanal"**, el sistema genera un ticket formal con folio único, desglose de paquetes y tarifas, espacio de firma de recibido de conformidad del repartidor y firma de autorización del Coordinador General de BDO (Lic. Eduardo López Mendoza).
+### 10.3 Desglose semanal y recibo
+La tabla "Desglose de la semana (día por día)" muestra por día: asignados, entregados, rechazados, efectividad, tarifa, paga y estado (`Liquidado`, `Por liquidar`, `Sin entregas`, `Futuro`). El botón "Imprimir recibo semanal" genera un recibo con folio, desglose y espacios de firma del repartidor y de autorización, para impresión desde el navegador. No tiene validez fiscal.
 
 ---
 
 ## 11. MANUAL TÉCNICO DE INSTALACIÓN Y PUESTA EN MARCHA
 
-### 11.1 Requisitos del Sistema
-* Sistema Operativo: Windows 10/11, Linux Ubuntu 20.04+ o macOS.
-* Python 3.10+ instalado y añadido al PATH (o Node.js v18+ y MySQL 8.0).
-* Navegador Web moderno: Google Chrome, Microsoft Edge, Mozilla Firefox o Safari.
+### 11.1 Requisitos
+* Windows 10/11 (también funciona en Linux o macOS con Python).
+* Python 3.10 o superior (el servidor usa solo la biblioteca estándar; no hay dependencias que instalar).
+* Navegador moderno con acceso a internet para las bibliotecas de interfaz desde CDN (Tailwind CSS, Chart.js, FontAwesome).
 
-### 11.2 Puesta en Marcha con 1 Solo Clic (Windows)
-En la carpeta raíz del proyecto, simplemente haz doble clic sobre:
-```text
-iniciar_sistema.bat
-```
-El script iniciará el servidor web multi-hilo en el puerto 5000 y abrirá automáticamente la plataforma en tu navegador predeterminado: `http://localhost:5000`.
-
-### 11.3 Ejecución Manual desde Consola
+### 11.2 Puesta en marcha
+En Windows, doble clic en `iniciar_sistema.bat`, o desde consola en la carpeta del proyecto:
 ```powershell
-# 1. Navegar a la carpeta del proyecto
-cd "C:\Users\DELL\.gemini\antigravity\scratch\sistema-logistica-tesi"
-
-# 2. Iniciar el servidor
-python server.py
+python server.py            # base vacía: crea solo al administrador ADM-001
+python server.py --demo     # solo base vacía: carga datos de demostración
 ```
+Se abre `http://localhost:5000`. Variables de entorno: `LOGISTICA_DB` (ruta de la base), `PORT` (por defecto 5000), `HOST` (por defecto todas las interfaces) y `ADMIN_PASSWORD` (contraseña inicial del administrador, mínimo 8 caracteres).
 
-### 11.4 Subida a GitHub
-El proyecto cuenta con archivo `.gitignore` y documentación listos para su publicación:
-```powershell
-git init
-git add .
-git commit -m "feat: Sistema de gestion logistica Mercado Libre al 100% funcional con RBAC y portal de nomina"
-git branch -M main
-git remote add origin https://github.com/TU_USUARIO/sistema-logistica-tesi.git
-git push -u origin main
-```
+### 11.3 Seguridad de red
+El servidor usa HTTP sin cifrado y por omisión escucha en todas las interfaces. Debe usarse solo en una red local de confianza o detrás de un proxy inverso con HTTPS. Se recomienda `HOST=127.0.0.1` si se usará en un solo equipo.
+
+### 11.4 Respaldo y restauración
+* Respaldo: `respaldar.bat` (o `python respaldar.py`) crea `respaldos/logistica-AAAAMMDD-HHMMSS.db` con una copia en línea verificada por `PRAGMA integrity_check`; conserva los 30 más recientes. `respaldar.bat` incluye la instrucción `schtasks` para programarlo a diario.
+* Restauración: detener el servidor, copiar el respaldo sobre `logistica.db`, borrar `logistica.db-wal` y `logistica.db-shm` si existen, y reiniciar.
+
+### 11.5 Control de versiones
+El repositorio no versiona `logistica.db`, `respaldos/` ni archivos `.env` (véase `.gitignore` y `GUIA_GITHUB_COLABORACION.md`). El contrato de la API está en `API.md` y la guía de uso por rol en `MANUAL_USUARIO.md`.
 
 ---
 
 ## 12. PRUEBAS Y RESULTADOS OBTENIDOS
 
-Se realizaron pruebas funcionales de caja negra y de integración con el personal operativo:
-1. **Prueba de Autenticación y Matriz de Roles:**
-   - Al ingresar como `admin@bdo.com.mx`, se despliegan todos los módulos administrativos y el control de nómina general.
-   - Al ingresar como `repartidor1@bdo.com.mx`, se ocultan los módulos administrativos y el sistema abre directamente la vista *"Mi Nómina Semanal"* con su cobro del día (\$360.00), acumulado semanal (\$2,160.00) y sus propios paquetes.
-2. **Prueba de Cero Pérdidas en Escáner:**
-   - Se ingresaron guías de prueba `ML-MX-9823019283-A`. Al intentar registrar una guía repetida, el sistema bloquea la duplicidad e informa al operador.
-3. **Prueba de Reporte de Rechazos:**
-   - Se validó la obligatoriedad de capturar la causa de no entrega antes de permitir guardar el estatus `RECHAZADO`.
-4. **Prueba de Exportación CSV:**
-   - Se descargó el archivo y se abrió en Microsoft Excel en español de México, confirmando que las tildes, caracteres especiales y montos monetarios se presentan sin corrupción de caracteres.
+Esta sección distingue lo verificado de lo pendiente. No se incluyen resultados de pruebas con el personal de la empresa porque no se han realizado.
+
+### 12.1 Pruebas automatizadas (verificadas)
+Se ejecutó `python -m unittest` en la carpeta del proyecto (archivos `test_server.py` y `test_respaldar.py`): **80 pruebas, todas exitosas** (OK). Las pruebas levantan el servidor sobre una base temporal y cubren, entre otras cosas, autenticación y cambio forzado de contraseña, permisos por rol, aislamiento de datos entre repartidores, transiciones de estado, duplicidad de guías, asistencia requerida para asignar, reglas de nómina (pago único, entregas tardías al siguiente corte, rechazos atribuidos al repartidor original), atomicidad de escrituras, validación de entradas y respaldo con verificación de integridad.
+
+### 12.2 Pruebas en navegador por rol (con datos de demostración)
+Se probó la interfaz en navegador con la base de demostración (`--demo`) iniciando sesión como administrador, operador y repartidor, verificando que cada rol ve solo sus módulos y que el flujo asistencia, recepción, asignación, ruta, rechazo, bodega y corte funciona. Estas pruebas las realizó el equipo de desarrollo; no son pruebas de aceptación.
+
+### 12.3 Rendimiento (medido)
+Con 5,000 paquetes en una base de prueba: listado de paquetes 73–107 ms, dashboard 30–43 ms y nómina 18–23 ms, por debajo del objetivo de 300 ms (RNF-02). Medición en el equipo de desarrollo, sin usuarios concurrentes reales.
+
+### 12.4 Pruebas de aceptación con el personal de la empresa (pendientes)
+No se han realizado. La siguiente tabla queda vacía para registrarlas; solo debe llenarse con resultados reales.
+
+| Caso de prueba | Responsable | Fecha | Resultado | Firma |
+| :--- | :--- | :--- | :--- | :--- |
+|  |  |  |  |  |
+|  |  |  |  |  |
+|  |  |  |  |  |
+|  |  |  |  |  |
 
 ---
 
 ## 13. CONCLUSIONES Y TRABAJO FUTURO
 
 ### Conclusiones
-El desarrollo de esta plataforma web resuelve los cuellos de botella que afectaban la operación logística en BDO Soluciones Efectivas:
-* Se eliminó el uso de hojas de cálculo propensas a errores de captura y fórmulas rotas.
-* Se estableció un esquema de transparencia total donde cada repartidor puede auditar sus ganancias diarias y semanales desde su dispositivo móvil o computadora.
-* Se aseguró la integridad del inventario de Mercado Libre mediante el registro de guías y bitácoras históricas.
-* El proyecto cumple al 100% con los requerimientos académicos exigidos por la División de Ingeniería en Sistemas Computacionales del TESI y satisface las necesidades reales de la empresa anfitriona.
+* Se desarrolló un sistema web funcional (servidor Python con SQLite y frontend web) que cubre el flujo de asistencia, recepción de guías, asignación, ruta, rechazos, bodega y corte de nómina, con tres roles y una bitácora de cada movimiento.
+* El diseño evita pagos duplicados (cada entrega se paga una sola vez) y permite al repartidor consultar su cobro, efectividad y desglose semanal.
+* La suite automatizada (80 pruebas) y las mediciones de rendimiento con 5,000 paquetes respaldan el comportamiento descrito; la aceptación por parte del personal de BDO y la operación en producción **están pendientes**.
 
-### Trabajo Futuro
-* Integración de una aplicación móvil nativa con geolocalización GPS en tiempo real para repartidores en ruta.
-* Consumo directo de la API oficial de Mercado Libre Envíos / Fulfillment mediante Webhooks.
-* Implementación de algoritmos de optimización de rutas de entrega basados en el Problema del Agente Viajero (TSP).
+### Pendientes y limitaciones
+* Pruebas de aceptación con el personal de la empresa (sección 12.4) y ajustes que resulten de ellas.
+* Cifrado en tránsito: el servidor usa HTTP; para uso en red se requiere un proxy inverso con HTTPS.
+* Dependencia de internet para las bibliotecas de interfaz (CDN); no hay modo sin conexión.
+* Probar con un lector de código de barras físico.
+* Rotar secretos que hayan quedado en el historial de Git antes de publicar el repositorio (véase la guía de GitHub).
+* La carpeta `backend/` (Node.js/MySQL) es una referencia sin terminar; debe completarse o retirarse antes de la entrega final.
+* Un solo administrador y sin recuperación automática de contraseña: el restablecimiento lo hace el administrador.
+
+### Trabajo futuro
+* Aplicación móvil con geolocalización para repartidores en ruta.
+* Integración con la API de Mercado Libre Envíos / Fulfillment.
+* Optimización de rutas de entrega.
 
 ---
 

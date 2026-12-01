@@ -1,4 +1,4 @@
-# GUÍA OFICIAL PARA SUBIR EL PROYECTO A GITHUB Y TRABAJAR EN EQUIPO (COLABORATIVO)
+# GUÍA PARA SUBIR EL PROYECTO A GITHUB Y TRABAJAR EN EQUIPO
 
 **Proyecto:** Sistema Web de Gestión Logística de Paquetes Mercado Libre y Control Operativo de Repartidores  
 **Institución:** Tecnológico de Estudios Superiores de Ixtapaluca (TESI)  
@@ -7,90 +7,84 @@
 
 ---
 
-## 1. ESTADO ACTUAL DEL REPOSITORIO LOCAL
-El repositorio Git local ya se encuentra **instalado e inicializado** en la rama principal `main`, con un primer commit estructurado que incluye:
-- Backend completo (Python con SQLite y Node.js/Express con MySQL).
-- Frontend Glassmorphic 100% en español con soporte para las 3 Agencias (**Biker**, **Juquila**, **BDO**), control de rechazos en bodega, nómina al día y semanal, y gestión de cuentas por Admin.
-- Base de datos relacional y scripts de ejecución rápida (`iniciar_sistema.bat` y `subir_a_github.bat`).
+## 1. ESTADO ACTUAL DEL REPOSITORIO
+El repositorio Git local está inicializado y vinculado a un remoto `origin`. Existen las ramas **`main`** y **`Producción`** (ambas también en el remoto). El repositorio contiene:
+- Servidor activo en Python con SQLite (`server.py`), frontend en `frontend/`, pruebas (`test_server.py`, `test_respaldar.py`), `respaldar.py`/`respaldar.bat` y la documentación (`README.md`, `API.md`, `MANUAL_USUARIO.md`).
+- La carpeta `backend/` (Node.js/MySQL) es una referencia sin terminar y no es el servidor en uso.
+- Scripts de ejecución (`iniciar_sistema.bat`) y de ayuda para publicar (`subir_a_github.bat`).
+
+### Qué NO se versiona
+El `.gitignore` excluye: `logistica.db` (y sus `-wal`, `-shm`, `-journal`), `respaldos/`, `.env` y `backend/.env` (solo `.env.example` se versiona) y `node_modules/`. **La base de datos y los secretos nunca deben subirse a GitHub.** Antes de cada `git add .` revisa `git status`.
 
 ---
 
-## 2. PASO A PASO: SUBIR EL PROYECTO A TU CUENTA DE GITHUB
-
-### Opción A (La más rápida y automática):
-1. Ve a tu navegador e inicia sesión en [GitHub](https://github.com/).
-2. Crea un nuevo repositorio en blanco en: **https://github.com/new**
-   - **Repository name:** `sistema-logistica-tesi-mercadolibre` (o el nombre que prefieras).
-   - **Visibilidad:** Puedes elegir **Public** o **Private**.
-   - **IMPORTANTE:** **NO** marques la casilla *"Add a README file"*, ni *.gitignore*, ni licencia (déjalo completamente vacío).
-   - Haz clic en el botón verde **Create repository**.
-3. Copia la URL HTTPS que te muestra GitHub (ejemplo: `https://github.com/TuUsuario/sistema-logistica-tesi-mercadolibre.git`).
-4. En tu computadora, ve a la carpeta del proyecto y haz doble clic sobre el archivo:
-   👉 **`subir_a_github.bat`**
-5. Pega la URL cuando el script te lo pida y presiona **Enter**. ¡Listo! El proyecto se subirá automáticamente a la rama `main`.
+## 2. SECRETOS EN EL HISTORIAL (ROTAR ANTES DE PUBLICAR)
+Borrar un archivo en un commit nuevo **no** lo quita del historial. Verificado con `git log`: el primer commit (`f51ab71`) incluyó `backend/.env` y `logistica.db`, que hoy ya no están versionados pero **siguen en el historial**, visibles para quien clone el repositorio. Mientras no se reescriba el historial:
+1. Considera comprometidos todos los secretos que alguna vez estuvieron versionados y **cámbialos (rota)**: contraseñas de base de datos, `JWT_SECRET` del `backend/.env` de referencia, contraseñas de usuarios reales y cualquier token.
+2. Cambia las contraseñas de las cuentas del sistema que usaran valores publicados (en el sistema actual todas las cuentas deben cambiar su contraseña al primer inicio de sesión).
+3. Si el repositorio es **público**, hazlo privado hasta terminar la rotación. Reescribir el historial (por ejemplo con `git filter-repo`) es una operación destructiva que requiere coordinar con todos los colaboradores; consúltalo antes de hacerlo.
 
 ---
 
-### Opción B (Desde la terminal PowerShell o CMD):
-Abre PowerShell en la carpeta del proyecto y ejecuta estos comandos:
+## 3. SUBIR EL PROYECTO A TU CUENTA DE GITHUB
 
+### Opción A: script
+1. Inicia sesión en [GitHub](https://github.com/) y crea un repositorio en blanco en https://github.com/new (sin README, `.gitignore` ni licencia). Se recomienda **Private**.
+2. Copia la URL HTTPS del repositorio.
+3. Ejecuta `subir_a_github.bat` en la carpeta del proyecto y pega la URL cuando se solicite. El script hace `git add .` y un commit automáticamente: revisa antes `git status` y que `.gitignore` esté vigente.
+
+### Opción B: terminal
 ```powershell
-# 1. Vincular el repositorio remoto de GitHub con tu URL
-& "C:\Program Files\Git\cmd\git.exe" remote add origin https://github.com/TuUsuario/sistema-logistica-tesi-mercadolibre.git
-
-# 2. Subir todo el código a la rama principal (main)
-& "C:\Program Files\Git\cmd\git.exe" push -u origin main
+git remote add origin https://github.com/TuUsuario/tu-repositorio.git
+git push -u origin main
 ```
-
-*(Si GitHub te solicita autenticación en una ventana emergente del navegador, solo haz clic en **Sign in with your browser** para autorizar).*
-
----
-
-## 3. CÓMO AGREGAR AL OTRO INGENIERO COMO COLABORADOR EN GITHUB
-Para que tu compañero ingeniero pueda clonar, hacer cambios, subir código y trabajar al mismo tiempo que tú sin restricciones:
-
-1. Entra a tu repositorio en GitHub desde el navegador (ejemplo: `https://github.com/TuUsuario/sistema-logistica-tesi-mercadolibre`).
-2. En la barra superior de pestañas del repositorio, haz clic en **⚙️ Settings** (Configuración).
-3. En la columna lateral izquierda, busca la sección **Access** y haz clic en **👥 Collaborators** (Colaboradores).
-4. GitHub te solicitará confirmar tu contraseña o clave de acceso por seguridad.
-5. Haz clic en el botón verde **Add people** (Agregar personas).
-6. En la ventana emergente, escribe el **nombre de usuario de GitHub** o el **correo electrónico** del otro ingeniero.
-7. Selecciónalo de la lista y haz clic en **Add [nombre-de-usuario] to this repository**.
-8. El estado aparecerá como **"Pending Invite"** (Invitación pendiente).
-9. Tu compañero recibirá un correo electrónico con el asunto *"Invitation to join [TuUsuario]/..."*.
-10. Tu compañero debe abrir ese correo (o entrar directamente a la URL de invitación en GitHub) y hacer clic en el botón verde **Accept Invitation**.
+Si GitHub pide autenticación, elige **Sign in with your browser**. Si el remoto `origin` ya existe, usa `git remote -v` para verlo y `git remote set-url origin <URL>` para cambiarlo.
 
 ---
 
-## 4. INSTRUCCIONES PARA QUE EL OTRO INGENIERO EMPIECE A TRABAJAR
+## 4. AGREGAR A OTRO INGENIERO COMO COLABORADOR
+1. En tu repositorio de GitHub entra a **Settings**.
+2. Sección **Access**, **Collaborators**; confirma tu contraseña si se solicita.
+3. **Add people**, escribe el usuario o correo del colaborador y selecciónalo.
+4. Aparecerá como "Pending Invite". El colaborador debe aceptar la invitación recibida por correo (**Accept Invitation**).
 
-Pásale estas instrucciones a tu compañero ingeniero una vez que haya aceptado la invitación:
+---
+
+## 5. INSTRUCCIONES PARA EL COLABORADOR
 
 ```bash
-# 1. Clonar el repositorio en su computadora
-git clone https://github.com/TuUsuario/sistema-logistica-tesi-mercadolibre.git
+# 1. Clonar
+git clone https://github.com/TuUsuario/tu-repositorio.git
+cd tu-repositorio
 
-# 2. Entrar a la carpeta
-cd sistema-logistica-tesi-mercadolibre
-
-# 3. Crear su propia rama para no sobreescribir el trabajo directo en 'main'
+# 2. Crear su propia rama
 git checkout -b feature/nombre-de-su-mejora
 
-# 4. Probar el sistema abriendo 'frontend/index.html' o ejecutando 'iniciar_sistema.bat'
+# 3. Probar: python server.py --demo (con base vacía) o iniciar_sistema.bat
+#    y ejecutar las pruebas:
+python -m unittest
 
-# 5. Cuando termine sus modificaciones, subirlas a GitHub:
-git add .
-git commit -m "feat: implementacion de nueva mejora o modulo"
+# 4. Subir sus cambios
+git add <archivos>
+git commit -m "feat: descripción del cambio"
 git push origin feature/nombre-de-su-mejora
 ```
+El frontend se abre desde el servidor (`http://localhost:5000`); abrir `frontend/index.html` directamente **no** funciona porque necesita la API de `server.py`.
+
+### Respaldar ANTES de actualizar (`git pull`, cambio de rama, `merge`)
+`logistica.db` y `backend/.env` no están versionados: viven solo en tu equipo y **no se recuperan desde GitHub**. Antes de `git pull`, `git checkout`, `git merge` o `git reset`:
+1. Detén el servidor.
+2. Ejecuta `respaldar.bat` (o `python respaldar.py`) y copia además `backend/.env` (si existe) a un lugar seguro.
+3. Después de actualizar, verifica que `logistica.db` y `backend/.env` siguen en su lugar y vuelve a ejecutar `python -m unittest`.
+Cada colaborador usa su propia base local; no se comparte la base real por GitHub (para compartir datos de prueba usa `--demo`).
 
 ---
 
-## 5. BUENAS PRÁCTICAS DE TRABAJO EN EQUIPO (FLUJO GIT PROFESIONAL)
-1. **Rama `main` Protegida:** La rama `main` contiene el código estable y aprobado para la entrega de Residencias TESI.
-2. **Pull Requests (PR):** Cuando tu compañero suba su rama con `git push origin feature/...`, ambos pueden entrar a GitHub, revisar los cambios en la pestaña **Pull requests**, y hacer clic en **Merge pull request** para unirlo a `main`.
-3. **Mantenerse actualizado:** Antes de empezar a programar cada día, siempre ejecuta en tu terminal:
+## 6. BUENAS PRÁCTICAS DE EQUIPO
+1. **Ramas:** `main` contiene el código estable y `Producción` la versión destinada a la operación; trabaja en ramas `feature/...` y únelas mediante Pull Request, tras revisar los cambios y ejecutar `python -m unittest`. Acordar con el equipo cuál rama se despliega.
+2. **Pull Requests:** revisa los cambios en la pestaña **Pull requests** antes de **Merge pull request**. Si deseas que `main` quede protegida, actívalo en Settings, Branches (depende del plan de GitHub).
+3. **Actualizarse:** antes de empezar cada día, y después de respaldar (punto 5):
    ```bash
    git pull origin main
    ```
-   para tener los últimos cambios que haya subido tu compañero.
+4. **Nunca versionar** secretos, bases de datos ni respaldos; si lo hiciste por error, rota el secreto (sección 2).

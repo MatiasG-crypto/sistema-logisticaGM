@@ -1,4 +1,4 @@
-# 📦 Sistema Web de Gestión Logística de Paquetes Mercado Libre y Control Operativo de Repartidores
+# Sistema Web de Gestión Logística de Paquetes Mercado Libre y Control Operativo de Repartidores
 
 **Tecnológico de Estudios Superiores de Ixtapaluca (TESI)**  
 **División de Ingeniería en Sistemas Computacionales**  
@@ -10,96 +10,120 @@
 
 ---
 
-## 🚀 Descripción del Proyecto
+## Descripción del Proyecto
 
-Plataforma Web integral diseñada para erradicar el control manual en hojas de cálculo (Excel) y centralizar la operación de última milla para paquetería de **Mercado Libre**:
-1. **Control de Inventario y Cero Pérdidas:** Registro rápido y escaneo de códigos de guía con trazabilidad y bitácora de movimientos con fecha, hora y responsable.
-2. **Asignación y Seguimiento:** Monitoreo en tiempo real de qué repartidor lleva cada paquete, paquetes en bodega, entregas y motivos de rechazo/incidencia.
-3. **Cálculo de la Paga y Corte de Caja Diario (Finanzas):** Liquidación automatizada según paquetes entregados con tarifa personalizada (\$18-\$20 MXN), bonos y deducciones, generando comprobantes y reportes formales descargables e imprimibles.
-4. **Diseño Ejecutivo "Dark Teal Glassmorphic":** Interfaz futurista inspirada en tableros de control SaaS de alto rendimiento, optimizada con visualización analítica (Chart.js), filtros tipo pill y modo responsivo.
+Plataforma web para sustituir el control manual en hojas de cálculo y centralizar la operación de última milla de paquetería de **Mercado Libre**:
+1. **Control de inventario y trazabilidad:** registro de guías (individual y por lote de agencia) y bitácora de movimientos con fecha, hora, responsable y repartidor.
+2. **Asignación y seguimiento:** qué repartidor lleva cada paquete, paquetes en bodega, entregas y motivos de rechazo; reasignación en bodega para un segundo intento.
+3. **Nómina y corte de caja:** liquidación según paquetes entregados con la tarifa de cada repartidor, bonos y descuentos. Cada entrega se paga una sola vez; una entrega tardía se paga en el siguiente corte; los rechazos se atribuyen al repartidor original.
+4. **Roles:** Administrador, Operador y Repartidor, cada uno solo con los módulos que le corresponden.
 
----
-
-## 🎨 Características de la Interfaz
-
-* **Estética Glassmorphic en tonos Dark Cyan & Deep Teal** con desenfoque de fondo (*Backdrop Blur*), bordes luminosos y tipografía *Plus Jakarta Sans*.
-* **Gráfica de Comisiones y Despacho:** Gráfica interactiva de barras (*Chart.js*) con volumen de entregas y comisiones.
-* **Donut de Efectividad ("Who keeps what"):** Medidor circular que visualiza la tasa de efectividad de entregas (84%+) vs paquetes en ruta vs devoluciones.
-* **Tabla Dinámica "Agent Payouts":** Filtros inmediatos por estado (`All`, `Due`, `Overdue`, `Paid`), cálculo automático de compensación y botón de emisión de recibos.
-* **Escáner Rápido:** Formulario de escaneo continuo con retorno de audio sintético (Web Audio API) para emular la pistola lectora de almacén.
-* **Exportación CSV Real:** Generación directa de reportes descargables compatibles con Microsoft Excel (codificación UTF-8 con BOM).
+> Estado: el sistema está probado con una suite automatizada y con datos de demostración. La aceptación por parte del personal de BDO está pendiente.
 
 ---
 
-## 🛠️ Tecnologías Empleadas
+## Características de la interfaz
 
-* **Frontend:** HTML5 semántico, Tailwind CSS (CDN), Chart.js, FontAwesome 6, JavaScript Vanilla moderno (ES6+).
-* **Backend:** Arquitectura dual lista para producción:
-  - **Servidor de Ejecución Inmediata:** Python 3.11 (`server.py`) con base de datos relacional SQLite (`logistica.db`).
-  - **Servidor Empresarial para Reporte:** Node.js v20+, Express.js, JWT, BCrypt, MySQL (`backend/`).
-* **Base de Datos:** Modelo relacional con tablas `roles`, `usuarios`, `asistencia`, `paquetes`, `cortes_caja` y `bitacora_movimientos`.
+* Estilo oscuro tipo vidrio (Dark Teal) con tipografía Plus Jakarta Sans, adaptable a móvil.
+* Módulo "Corte general de nómina": tarjetas (entregas del mes, nómina liquidada, pendiente por liquidar, tarifa promedio, repartidores activos), gráfica de nómina y entregas por mes y gráfica de distribución de paquetes por estado (Chart.js). Los datos son reales, no cifras fijas.
+* Tabla "Pagos a repartidores" con filtros `Todos`, `Pendientes`, `Con rechazos` y `Pagados`, botón "Liquidar" por repartidor y "Liquidar todo pendiente".
+* "Nómina y cobro": cobro del día, acumulado semanal, efectividad y desglose día por día, con "Imprimir recibo semanal".
+* Registro de guías con aviso sonoro (Web Audio API); sirve un lector de código de barras que emule teclado (no probado con lector físico).
+* Exportación a CSV (UTF-8 con BOM, compatible con Excel) de inventario y cortes.
 
 ---
 
-## ⚡ Instrucciones de Ejecución
+## Tecnologías
 
-### Opción 1: Ejecución con 1 solo Clic (Windows)
-Haz doble clic sobre el archivo:
-```text
-iniciar_sistema.bat
-```
-El navegador se abrirá automáticamente en: `http://localhost:5000`
+* **Frontend:** HTML5, Tailwind CSS (CDN), Chart.js (CDN), FontAwesome 6 (CDN) y JavaScript vanilla. **El navegador necesita internet** para cargar estas bibliotecas.
+* **Backend activo:** Python 3.10+ solo con biblioteca estándar (`server.py`) y SQLite (`logistica.db`). Sin dependencias que instalar. Contraseñas con scrypt y sesiones con token opaco de 8 horas guardado como hash.
+  - `backend/` (Node.js, Express, MySQL) es una referencia sin terminar; **no** es el servidor en uso. Usa `backend/.env.example` como plantilla si se retoma.
+* **Base de datos:** tablas `roles`, `usuarios`, `asistencia`, `paquetes`, `bitacora_movimientos`, `cortes_caja` y `sesiones`.
 
-### Opción 2: Desde la Terminal
+---
+
+## Ejecución
+
+### Windows, un clic
+Doble clic en `iniciar_sistema.bat`. Se abre `http://localhost:5000`.
+
+### Terminal
 ```powershell
-# En la carpeta raíz del proyecto:
-python server.py
+python server.py           # base vacía: crea solo el administrador ADM-001
+python server.py --demo    # solo con base vacía: datos de demostración
 ```
 
-### Opción 3: Subida a GitHub y Hosting Estático (GitHub Pages / Vercel)
-El frontend cuenta con un sistema híbrido que funciona tanto con la API de Python/Node.js como de forma autónoma en cualquier servidor estático:
+### Advertencia de red (LAN)
+El servidor usa **HTTP sin cifrado** y, por omisión, escucha en todas las interfaces. Úsalo solo en una red de confianza o detrás de un proxy inverso con HTTPS. Para un solo equipo, inicia con `HOST=127.0.0.1`.
+
+### Hosting
+GitHub Pages / Vercel **no sirven**: la aplicación necesita `server.py` y la base SQLite, y no tiene modo sin conexión. Para publicar el código usa `subir_a_github.bat` o la guía `GUIA_GITHUB_COLABORACION.md` (secretos y base de datos están en `.gitignore`).
+
+---
+
+## Primer inicio y credenciales
+
+* Con la base vacía solo se crea el administrador `ADM-001` / `admin@bdo.com.mx`.
+* Su contraseña viene de la variable de entorno `ADMIN_PASSWORD` (mínimo 8 caracteres); si no existe, se genera una al azar y se muestra **una sola vez** en la consola.
+* El sistema obliga a cambiar la contraseña en el primer inicio de sesión (también tras un restablecimiento).
+* `--demo` carga usuarios de demostración para pruebas (la contraseña demo está en la consola del servidor y en `server.py`); no usar en producción.
+* Variables de entorno: `LOGISTICA_DB` (ruta de la base), `PORT`, `HOST`, `ADMIN_PASSWORD`.
+* Las cuentas con hash antiguo deben cambiar su contraseña al iniciar sesión.
+
+---
+
+## Respaldo y restauración
+
 ```powershell
-git init
-git add .
-git commit -m "feat: Sistema de gestion logistica Mercado Libre al 80% completado"
-git branch -M main
-git remote add origin https://github.com/TU_USUARIO/sistema-logistica-tesi.git
-git push -u origin main
+respaldar.bat              # o: python respaldar.py
 ```
+Crea `respaldos/logistica-AAAAMMDD-HHMMSS.db` (copia en línea con verificación de integridad; se conservan los 30 más recientes). Variables opcionales: `LOGISTICA_DB`, `RESPALDOS_DIR`. `respaldar.bat` trae el comando `schtasks` para programarlo a diario a las 02:00.
+
+Restaurar: 1) detener el servidor; 2) copiar el respaldo elegido sobre `logistica.db`; 3) borrar `logistica.db-wal` y `logistica.db-shm` si existen; 4) iniciar el servidor.
 
 ---
 
-## 🔑 Credenciales Predeterminadas de Prueba
+## Pruebas
 
-| Rol | Correo / Matrícula | Contraseña | Tarifa por Paquete |
-| :--- | :--- | :--- | :--- |
-| **Administrador General** | `admin@bdo.com.mx` / `ADM-001` | `Admin1234#` | N/A |
-| **Operador de Almacén** | `operador@bdo.com.mx` / `OPE-001` | `Admin1234#` | N/A |
-| **Repartidor 1** | `repartidor1@bdo.com.mx` / `REP-001` | `Admin1234#` | \$20.00 MXN |
-| **Repartidor 2** | `repartidor2@bdo.com.mx` / `REP-002` | `Admin1234#` | \$18.00 MXN |
+```powershell
+python -m unittest
+```
+Ejecuta `test_server.py` y `test_respaldar.py` sobre bases temporales (no tocan `logistica.db`). Última ejecución: 80 pruebas, OK.
 
 ---
 
-## 📄 Estructura del Repositorio
+## Documentación
+
+* [`API.md`](API.md): contrato de la API REST (rutas, roles, códigos de error, reglas de nómina).
+* [`MANUAL_USUARIO.md`](MANUAL_USUARIO.md): guía de uso por rol.
+* [`DOCUMENTACION_COMPLETA_PROYECTO_TESI.md`](DOCUMENTACION_COMPLETA_PROYECTO_TESI.md): informe técnico de la residencia.
+* [`GUIA_GITHUB_COLABORACION.md`](GUIA_GITHUB_COLABORACION.md): subir el proyecto y trabajar en equipo.
+
+---
+
+## Estructura del repositorio
 
 ```text
-sistema-logistica-tesi/
-├── iniciar_sistema.bat      # Lanzador automático para Windows
-├── server.py               # Servidor Web & API REST con SQLite
-├── logistica.db            # Base de datos relacional SQLite
-├── README.md               # Documentación y manual de instalación
-├── frontend/               # Código cliente
-│   ├── index.html          # Interfaz Dark Teal Glassmorphism
-│   ├── css/
-│   │   └── custom.css      # Estilos y efectos de desenfoque de cristal
-│   └── js/
-│       └── app.js          # Lógica, Chart.js, CSV export y escáner
-└── backend/                # Código fuente para entrega de tesis en Node.js
+sistema-logisticaGM/
+├── iniciar_sistema.bat       # Lanzador para Windows
+├── server.py                 # Servidor web + API REST + SQLite (sirve frontend/)
+├── respaldar.py / .bat       # Respaldo en línea de la base
+├── test_server.py            # Pruebas del servidor y la API
+├── test_respaldar.py         # Pruebas del respaldo
+├── subir_a_github.bat        # Script de ayuda para publicar
+├── API.md                    # Contrato de la API
+├── MANUAL_USUARIO.md         # Manual por rol
+├── README.md
+├── DOCUMENTACION_COMPLETA_PROYECTO_TESI.md
+├── GUIA_GITHUB_COLABORACION.md
+├── logistica.db              # Base SQLite (local, no se versiona)
+├── respaldos/                # Respaldos (local, no se versiona)
+├── frontend/
+│   ├── index.html
+│   ├── css/custom.css
+│   └── js/app.js
+└── backend/                  # Referencia Node.js/MySQL sin terminar (no en uso)
     ├── package.json
-    ├── .env
+    ├── .env.example
     └── src/
-        ├── database/schema.sql
-        ├── controllers/
-        ├── middlewares/
-        └── routes/
 ```

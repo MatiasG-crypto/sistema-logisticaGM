@@ -1,4 +1,5 @@
 @echo off
+cd /d "%~dp0"
 title Sistema Logistico Mercado Libre - TESI
 echo =====================================================================
 echo  SISTEMA WEB DE GESTION LOGISTICA MERCADO LIBRE
