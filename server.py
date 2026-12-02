@@ -314,7 +314,9 @@ def _sembrar_demo(cur):
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)
         ''', u[:5] + (pwd,) + u[5:])
 
-    hoy = date.today().isoformat()
+    hoy_dt = date.today()
+    hoy = hoy_dt.isoformat()
+    ayer = (hoy_dt - timedelta(days=1)).isoformat()
     # Asistencia semilla
     cur.execute('INSERT OR IGNORE INTO asistencia (id_usuario, fecha, hora_entrada, estado, observaciones) VALUES (3, ?, "07:50:00", "PRESENTE", "Puntual en patio de carga")', (hoy,))
     cur.execute('INSERT OR IGNORE INTO asistencia (id_usuario, fecha, hora_entrada, estado, observaciones) VALUES (4, ?, "08:15:00", "RETARDO", "Tráfico en autopista Méx-Puebla")', (hoy,))
@@ -322,7 +324,7 @@ def _sembrar_demo(cur):
 
     # Paquetes semilla con Agencias (Biker, Juquila, BDO) y datos reales de la foto
     paquetes_semilla = [
-        ('47785072515', 'Mercado Libre Fulfillment FCD02', 'Diego Andrés (ANDRESDIEGO20220824122348)', 'Calle Lirios 5, Col. Jardines de San Marcos, Chalco', '56643', 'Chalco / Jardines de San Marcos', 3, 'EN_RUTA', None, 'Juquila', '#DC211_64', 'SMX2', hoy + ' 07:30:00', None, None, 0),
+        ('47785072515', 'Mercado Libre Fulfillment FCD02', 'Diego Andrés (ANDRESDIEGO20220824122348)', 'Calle Lirios 5, Col. Jardines de San Marcos, Chalco', '56643', 'Chalco / Jardines de San Marcos', 3, 'EN_RUTA', 'Reasignado tras primer intento en día anterior', 'Juquila', '#DC211_64', 'SMX2', ayer + ' 07:30:00', None, None, 1),
         ('ML-MX-9823019283-A', 'Fulfillment Tepotzotlán SMX2', 'Roberto Sánchez Cruz', 'Av. Cuauhtémoc Mz 14 Lt 5, Col. Centro', '56530', 'Ixtapaluca Centro', 3, 'ENTREGADO', None, 'Juquila', '#DC211_65', 'SMX2', hoy + ' 08:30:00', hoy + ' 13:45:00', None, 0),
         ('ML-MX-4729103847-B', 'Fulfillment Tepotzotlán SMX2', 'María del Carmen Luna', 'Calle Zaragoza #45, Bo. San Pedro', '56530', 'Ixtapaluca Centro', 3, 'ENTREGADO', None, 'BDO', '#DC212_10', 'SMX2', hoy + ' 08:30:00', hoy + ' 14:10:00', None, 0),
         ('ML-MX-6372819024-C', 'Mercado Libre Oficial', 'Fernando Aguilar Bravo', 'Calle Hidalgo Mz 2 Lt 8, Col. San Francisco', '56530', 'Ixtapaluca Centro', 3, 'RECHAZADO', 'Cliente no reconoció la compra y rechazó recibir el producto', 'Juquila', '#DC211_80', 'SMX2', hoy + ' 08:30:00', None, hoy + ' 12:20:00', 0),
@@ -380,7 +382,7 @@ RUTAS = [(m, re.compile(p), roles) for m, p, roles in [
     ('GET', '/api/bodega/rechazados', AO), ('GET', '/api/agencias/resumen', AO),
     ('GET', '/api/usuarios/repartidores-activos', AO),
     ('GET', '/api/paquetes', TODOS), ('GET', f'/api/paquetes/{ID}/historial', TODOS),
-    ('PATCH', f'/api/paquetes/{ID}/estatus', TODOS), ('PATCH', f'/api/paquetes/{ID}/rechazar', TODOS),
+    ('PATCH', f'/api/paquetes/{ID}/estatus', AO), ('PATCH', f'/api/paquetes/{ID}/rechazar', AO),
 ]]
 
 def roles_permitidos(metodo, path):

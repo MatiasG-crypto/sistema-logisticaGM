@@ -1,10 +1,16 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es" class="dark" data-tema="azul">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark">
-    <meta name="theme-color" content="#141415">
+    <meta name="theme-color" content="#03121e">
+    <script>
+        try {
+            var t = localStorage.getItem('meli_tema');
+            if (t === 'azul' || t === 'negro' || t === 'grises') document.documentElement.dataset.tema = t;
+        } catch (e) {}
+    </script>
     <title>BDO Control Logístico | Paquetería Mercado Libre y Nómina de Repartidores - TESI</title>
     <!-- Recursos locales (funciona sin internet) -->
     <link rel="stylesheet" href="vendor/fonts/fonts.css">
@@ -37,7 +43,14 @@
                         <p class="meta">TESI • Residencia Profesional 2026</p>
                     </div>
                 </div>
-                <span class="meta">Mercado Libre</span>
+                <div class="flex items-center gap-2">
+                    <label for="selector-tema-auth" class="sr-only">Tema visual</label>
+                    <select id="selector-tema-auth" data-tema-select class="tema-select" aria-label="Tema visual">
+                        <option value="azul">Azul transparente</option>
+                        <option value="negro">Negro mate</option>
+                        <option value="grises">Escala de grises</option>
+                    </select>
+                </div>
             </div>
 
             <div class="px-6 pb-2">
@@ -150,7 +163,13 @@
                 <div class="hidden md:block sub" id="encabezado-fecha" data-dato></div>
 
                 <div class="flex items-center gap-2 sm:gap-3">
-                    <button type="button" id="btn-rechazo-rapido" data-accion="ir" data-modulo="reportar-rechazo" title="Registrar rechazo de paquete" aria-label="Registrar rechazo de paquete" class="icon-btn icon-btn-neg">
+                    <label for="selector-tema" class="sr-only">Tema visual</label>
+                    <select id="selector-tema" data-tema-select class="tema-select" title="Cambiar apariencia visual" aria-label="Tema visual">
+                        <option value="azul">Azul transparente</option>
+                        <option value="negro">Negro mate</option>
+                        <option value="grises">Escala de grises</option>
+                    </select>
+                    <button type="button" id="btn-rechazo-rapido" data-accion="ir" data-modulo="reportar-rechazo" title="Registrar rechazo de paquete" aria-label="Registrar rechazo de paquete" class="icon-btn icon-btn-neg hidden">
                         <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
                     </button>
                     <button type="button" data-accion="abrir-cambiar-password" title="Cambiar contraseña" aria-label="Cambiar contraseña" class="icon-btn">
@@ -191,8 +210,11 @@
                                 <label for="select-repartidor-nomina" class="text-sm font-medium text-tx2">Repartidor:</label>
                                 <select id="select-repartidor-nomina" class="inp !w-auto font-medium"></select>
                             </div>
-                            <button type="button" id="btn-imprimir-recibo" data-accion="imprimir-recibo" class="btn" disabled>
-                                <i class="fa-solid fa-print" aria-hidden="true"></i><span>Imprimir recibo semanal</span>
+                            <button type="button" id="btn-exportar-nomina" data-accion="exportar-nomina" class="btn" disabled>
+                                <i class="fa-solid fa-file-excel" aria-hidden="true"></i><span>Exportar a Excel</span>
+                            </button>
+                            <button type="button" id="btn-imprimir-recibo" data-accion="imprimir-recibo" class="btn btn-primary" disabled>
+                                <i class="fa-solid fa-print" aria-hidden="true"></i><span>Imprimir recibo de nómina</span>
                             </button>
                         </div>
                     </div>
@@ -268,26 +290,37 @@
             <!-- ========================================================== -->
             <section id="modulo-mis-rutas" class="hidden space-y-6" aria-labelledby="t-rutas">
                 <div class="space-y-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div>
-                            <h2 id="t-rutas" class="h-page">Mis paquetes asignados para entrega</h2>
-                            <p id="rutas-subtitulo" class="sub">Paquetes bajo tu custodia para la jornada de hoy</p>
+                            <h2 id="t-rutas" class="h-page">Mis paquetes asignados</h2>
+                            <p id="rutas-subtitulo" class="sub">Paquetes bajo tu custodia (incluye pendientes de días anteriores y rechazados)</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-3 text-sm text-tx2">
-                            <span>Pendientes:</span>
+                            <span>En ruta / asignados:</span>
                             <span id="contador-paquetes-ruta" data-dato class="fig-sm t-acc">—</span>
-                            <span>Completados hoy:</span>
-                            <span id="contador-completados" data-dato class="fig-sm">—</span>
+                            <span>Día anterior / rechazados:</span>
+                            <span id="contador-anteriores-rech" data-dato class="fig-sm t-warn">—</span>
+                            <span>Entregados hoy:</span>
+                            <span id="contador-completados" data-dato class="fig-sm t-pos">—</span>
                             <button type="button" data-accion="recargar" data-modulo="mis-rutas" class="btn" aria-label="Actualizar lista"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
                         </div>
                     </div>
+                    <div id="pills-rutas-wrap" class="flex flex-wrap items-center justify-between gap-3">
+                        <div id="pills-rutas" class="seg" role="group" aria-label="Filtrar paquetes">
+                            <button type="button" data-accion="filtro-rutas" data-filtro="RELEVANTES" class="pill" aria-pressed="true">Día anterior / rechazados / activos</button>
+                            <button type="button" data-accion="filtro-rutas" data-filtro="ANTERIORES" class="pill">Solo día anterior y reasignados</button>
+                            <button type="button" data-accion="filtro-rutas" data-filtro="RECHAZADOS" class="pill">Solo rechazados</button>
+                            <button type="button" data-accion="filtro-rutas" data-filtro="TODOS" class="pill">Todos</button>
+                        </div>
+                        <p id="rutas-aviso-solo-lectura" class="meta hidden"><i class="fa-solid fa-lock mr-1" aria-hidden="true"></i>Modo consulta: todos los movimientos los registra el Administrador.</p>
+                    </div>
                     <div class="card card-flush tabla-wrap">
-                        <table class="tabla tabla-acc min-w-[760px]">
+                        <table class="tabla tabla-acc min-w-[780px]">
                             <caption class="sr-only">Paquetes de la ruta</caption>
                             <thead>
                                 <tr>
-                                    <th>Guía</th><th>Etiqueta / ruta</th><th>Agencia</th><th>Destinatario</th><th>Dirección de entrega</th>
-                                    <th class="col-repartidor">Repartidor</th><th class="text-center">Estado</th><th class="text-center">Acciones</th>
+                                    <th>Guía</th><th>Origen / Día</th><th>Agencia</th><th>Destinatario</th><th>Dirección de entrega</th>
+                                    <th class="col-repartidor">Repartidor</th><th class="text-center">Estado</th><th class="text-center col-rutas-acc">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody id="tabla-mis-paquetes-body"></tbody>
@@ -488,7 +521,8 @@
                         <p class="sub">Nómina liquidada y pendiente de los repartidores</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" id="btn-export-cortes" data-accion="exportar-cortes" class="btn"><i class="fa-solid fa-file-csv" aria-hidden="true"></i><span>Exportar cortes (CSV)</span></button>
+                        <button type="button" id="btn-export-pagos-dia" data-accion="exportar-pagos-dia" class="btn"><i class="fa-solid fa-file-excel" aria-hidden="true"></i><span>Exportar corte del día (Excel)</span></button>
+                        <button type="button" id="btn-export-cortes" data-accion="exportar-cortes" class="btn"><i class="fa-solid fa-file-csv" aria-hidden="true"></i><span>Exportar historial (Excel)</span></button>
                         <button type="button" id="btn-liquidar-todo" data-accion="liquidar-todo" class="btn btn-primary"><i class="fa-solid fa-coins" aria-hidden="true"></i><span>Liquidar todo pendiente</span></button>
                     </div>
                 </div>
@@ -899,44 +933,84 @@
     </dialog>
 
     <!-- ======================================================== -->
-    <!-- RECIBO SEMANAL IMPRIMIBLE (solo se imprime esto)         -->
+    <!-- RECIBO SEMANAL IMPRIMIBLE TIPO NÓMINA                    -->
     <!-- ======================================================== -->
-    <div id="seccion-recibo-imprimir" class="hidden bg-white text-slate-900 p-8 max-w-2xl mx-auto font-mono text-xs border border-slate-300">
-        <div class="text-center border-b pb-4 mb-4">
-            <h1 class="text-base font-medium">BDO SOLUCIONES EFECTIVAS S.A. DE C.V.</h1>
-            <p>ESTACIÓN LOGÍSTICA MERCADO LIBRE - ZOQUIAPAN IXTAPALUCA</p>
-            <h2 class="text-sm font-medium mt-2">RECIBO DE NÓMINA Y CORTE SEMANAL</h2>
-        </div>
-        <div class="grid grid-cols-2 gap-4 mb-4">
+    <div id="seccion-recibo-imprimir" class="hidden bg-white text-slate-900 p-8 max-w-3xl mx-auto font-mono text-xs border border-slate-300">
+        <div class="recibo-head-box flex justify-between items-start gap-4 mb-4">
             <div>
-                <p><strong>Semana:</strong> <span id="recibo-semana"></span></p>
-                <p><strong>Repartidor:</strong> <span id="recibo-repartidor"></span></p>
-                <p><strong>Matrícula:</strong> <span id="recibo-matricula"></span></p>
+                <h1 class="text-base font-bold tracking-tight">BDO SOLUCIONES EFECTIVAS S.A. DE C.V.</h1>
+                <p>ESTACIÓN LOGÍSTICA MERCADO LIBRE — ZOQUIAPAN, IXTAPALUCA</p>
+                <p>Carr. Federal México-Puebla km 31.5, Zoquiapan, C.P. 56530, Edo. Méx.</p>
             </div>
             <div class="text-right">
+                <h2 class="text-sm font-bold">RECIBO DE NÓMINA SEMANAL</h2>
                 <p><strong>Folio:</strong> <span id="recibo-folio"></span></p>
-                <p><strong>Emitido:</strong> <span id="recibo-fecha"></span></p>
-                <p><strong>Estatus:</strong> <span id="recibo-estatus"></span></p>
+                <p><strong>Emisión:</strong> <span id="recibo-fecha"></span></p>
             </div>
         </div>
-        <table class="w-full text-left border-t border-b py-2 mb-4">
-            <thead>
-                <tr><th class="py-1">Concepto</th><th class="py-1 text-center">Cantidad</th><th class="py-1 text-right">Tarifa prom.</th><th class="py-1 text-right">Importe</th></tr>
-            </thead>
+
+        <table class="mb-4">
             <tbody>
-                <tr><td class="py-1">Paquetes entregados en la semana</td><td class="py-1 text-center" id="recibo-entregados"></td><td class="py-1 text-right" id="recibo-tarifa"></td><td class="py-1 text-right" id="recibo-subtotal"></td></tr>
-                <tr><td class="py-1">Paquetes rechazados / incidencias</td><td class="py-1 text-center" id="recibo-rechazos"></td><td class="py-1 text-right">-</td><td class="py-1 text-right">$0.00</td></tr>
-                <tr><td class="py-1">Bonos</td><td class="py-1 text-center">-</td><td class="py-1 text-right">-</td><td class="py-1 text-right" id="recibo-bonos"></td></tr>
-                <tr><td class="py-1">Descuentos</td><td class="py-1 text-center">-</td><td class="py-1 text-right">-</td><td class="py-1 text-right" id="recibo-descuentos"></td></tr>
+                <tr>
+                    <td><strong>Repartidor:</strong> <span id="recibo-repartidor"></span></td>
+                    <td><strong>Matrícula:</strong> <span id="recibo-matricula"></span></td>
+                    <td><strong>Agencia:</strong> <span id="recibo-agencia"></span></td>
+                </tr>
+                <tr>
+                    <td><strong>Periodo semanal:</strong> <span id="recibo-semana"></span></td>
+                    <td><strong>Efectividad:</strong> <span id="recibo-efectividad"></span></td>
+                    <td><strong>Estatus:</strong> <span id="recibo-estatus"></span></td>
+                </tr>
             </tbody>
         </table>
-        <div class="text-right mb-6 space-y-1">
-            <p class="text-base font-medium">TOTAL NETO: <span id="recibo-neto"></span></p>
-            <p>Liquidado: <span id="recibo-liquidado"></span> &nbsp; Pendiente: <span id="recibo-pendiente"></span></p>
+
+        <p class="font-bold mb-1">DESGLOSE DIARIO DE OPERACIÓN</p>
+        <table class="mb-4">
+            <thead>
+                <tr>
+                    <th>Día</th><th>Fecha</th><th class="text-center">Asig.</th><th class="text-center">Entreg.</th>
+                    <th class="text-center">Rech.</th><th class="text-center">Efect.</th><th class="text-right">Tarifa</th>
+                    <th class="text-right">Paga día</th><th class="text-center">Estatus</th>
+                </tr>
+            </thead>
+            <tbody id="recibo-dias-body"></tbody>
+        </table>
+
+        <p class="font-bold mb-1">RESUMEN DE PERCEPCIONES Y DEDUCCIONES</p>
+        <table class="mb-4">
+            <thead>
+                <tr><th>Concepto</th><th class="text-center">Cantidad</th><th class="text-right">Tarifa prom.</th><th class="text-right">Importe ($ MXN)</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Paquetes entregados en la semana</td><td class="text-center" id="recibo-entregados"></td><td class="text-right" id="recibo-tarifa"></td><td class="text-right" id="recibo-subtotal"></td></tr>
+                <tr><td>Paquetes rechazados / incidencias (informativo)</td><td class="text-center" id="recibo-rechazos"></td><td class="text-right">—</td><td class="text-right">$0.00</td></tr>
+                <tr><td>Bonos de puntualidad y desempeño</td><td class="text-center">—</td><td class="text-right">—</td><td class="text-right" id="recibo-bonos"></td></tr>
+                <tr><td>Descuentos / deducciones aplicadas</td><td class="text-center">—</td><td class="text-right">—</td><td class="text-right" id="recibo-descuentos"></td></tr>
+            </tbody>
+        </table>
+
+        <div class="recibo-head-box flex justify-between items-center mb-8">
+            <div>
+                <p><strong>Ya liquidado:</strong> <span id="recibo-liquidado"></span></p>
+                <p><strong>Saldo pendiente por cobrar:</strong> <span id="recibo-pendiente"></span></p>
+            </div>
+            <div class="text-right">
+                <p class="text-sm font-bold">TOTAL NETO DE LA SEMANA: <span id="recibo-neto"></span></p>
+                <p class="text-[10px]">Recibí de conformidad el importe correspondiente a mis entregas.</p>
+            </div>
         </div>
-        <div class="grid grid-cols-2 gap-8 text-center pt-8 border-t">
-            <div><p>____________________________________</p><p class="font-medium">Firma del repartidor</p><p>Recibí de conformidad</p></div>
-            <div><p>____________________________________</p><p class="font-medium">Coordinación BDO</p></div>
+
+        <div class="grid grid-cols-2 gap-10 text-center pt-6">
+            <div>
+                <p class="mb-1">________________________________________</p>
+                <p class="font-bold">Firma del Repartidor</p>
+                <p id="recibo-firma-rep"></p>
+            </div>
+            <div>
+                <p class="mb-1">________________________________________</p>
+                <p class="font-bold">Administración / Coordinación BDO</p>
+                <p>Lic. Eduardo López Mendoza</p>
+            </div>
         </div>
     </div>
 

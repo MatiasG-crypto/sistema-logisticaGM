@@ -12,20 +12,22 @@
 const API = '/api';
 const R = { ADMIN: 'ADMINISTRADOR', OPE: 'OPERADOR', REP: 'REPARTIDOR' };
 const CLAVE_TOKEN = 'meli_token';
+const CLAVE_TEMA = 'meli_tema';
+const TEMAS = { azul: '#03121e', negro: '#141415', grises: '#181818' };
 
 // Módulos: quién los ve, dónde se agrupan y su icono.
 const MODULOS = [
-    { id: 'nomina-repartidor', etq: 'Nómina y cobro', icono: 'fa-wallet', color: 'nav-ico', grupo: 'Nómina y ganancias', roles: [R.ADMIN, R.REP] },
+    { id: 'nomina-repartidor', etq: 'Mi nómina y estadísticas', etqAdmin: 'Nómina y cobro', corta: 'Nómina', icono: 'fa-wallet', color: 'nav-ico', grupo: 'Nómina y ganancias', roles: [R.ADMIN, R.REP] },
     { id: 'finanzas', etq: 'Corte general de nómina', corta: 'Finanzas', icono: 'fa-chart-pie', color: 'nav-ico', grupo: 'Nómina y ganancias', roles: [R.ADMIN] },
-    { id: 'mis-rutas', etq: 'Mis paquetes en ruta', etqAdmin: 'Paquetes en ruta', corta: 'Rutas', icono: 'fa-motorcycle', color: 'nav-ico', grupo: 'Rutas y paquetería', roles: [R.ADMIN, R.REP] },
-    { id: 'reportar-rechazo', etq: 'Registrar rechazo ML', corta: 'Rechazo', icono: 'fa-barcode', color: 'nav-ico', grupo: 'Rutas y paquetería', roles: [R.ADMIN, R.OPE, R.REP] },
+    { id: 'mis-rutas', etq: 'Mis paquetes asignados', etqAdmin: 'Paquetes en ruta', corta: 'Paquetes', icono: 'fa-motorcycle', color: 'nav-ico', grupo: 'Rutas y paquetería', roles: [R.ADMIN, R.REP] },
+    { id: 'reportar-rechazo', etq: 'Registrar rechazo ML', corta: 'Rechazo', icono: 'fa-barcode', color: 'nav-ico', grupo: 'Rutas y paquetería', roles: [R.ADMIN, R.OPE] },
     { id: 'agencias', etq: 'Recepción por agencias', corta: 'Agencias', icono: 'fa-building-circle-check', color: 'nav-ico', grupo: 'Operación y administración', roles: [R.ADMIN, R.OPE] },
     { id: 'bodega-reasignacion', etq: 'Bodega y reasignación', corta: 'Bodega', icono: 'fa-warehouse', color: 'nav-ico', grupo: 'Operación y administración', roles: [R.ADMIN, R.OPE] },
     { id: 'paquetes', etq: 'Inventario general ML', corta: 'Inventario', icono: 'fa-boxes-stacked', color: 'nav-ico', grupo: 'Operación y administración', roles: [R.ADMIN, R.OPE] },
     { id: 'asistencia', etq: 'Asistencia diaria', corta: 'Asistencia', icono: 'fa-clipboard-user', color: 'nav-ico', grupo: 'Operación y administración', roles: [R.ADMIN, R.OPE] },
     { id: 'personal', etq: 'Cuentas y personal', corta: 'Personal', icono: 'fa-users-gear', color: 'nav-ico', grupo: 'Operación y administración', roles: [R.ADMIN] }
 ];
-const INICIO_POR_ROL = { [R.ADMIN]: 'finanzas', [R.OPE]: 'paquetes', [R.REP]: 'mis-rutas' };
+const INICIO_POR_ROL = { [R.ADMIN]: 'finanzas', [R.OPE]: 'paquetes', [R.REP]: 'nomina-repartidor' };
 
 const ESTADOS = {
     EN_BODEGA: ['En bodega', 'b-amber'], ASIGNADO: ['Asignado', 'b-sky'], EN_RUTA: ['En ruta', 'b-cyan'],
@@ -48,7 +50,8 @@ function reiniciarEstado() {
     S.pk = new Map();           // paquetes de la lista visible, por id
     S.usuarios = new Map();     // usuarios (módulo Personal), por id
     S.nom = { id: null, fecha: null, data: null, reps: null, req: 0 };
-    S.fin = { filtro: 'TODOS', pagos: [], cortes: [], fecha: null };
+    S.fin = { filtro: 'TODOS', pagos: [], cortes: [], fecha: null, metricas: null };
+    S.rutas = { filtro: 'RELEVANTES', lista: [] };
     S.inv = { lista: [], req: 0 };
     S.liq = null;
     S.accion = null;
@@ -201,6 +204,7 @@ function limpiarSesion(mensajeLogin) {
     document.querySelectorAll('canvas').forEach((c) => { const g = typeof Chart !== 'undefined' && Chart.getChart(c); if (g) g.destroy(); });
     document.querySelectorAll('main > section').forEach((s) => s.classList.add('hidden'));
     $('btn-imprimir-recibo').disabled = true;
+    $('btn-exportar-nomina').disabled = true;
     reiniciarEstado();
     mostrarVista('login');
     mostrarError('login-error', mensajeLogin || '');
@@ -218,6 +222,16 @@ async function cerrarSesion() {
     if (!aviso) toast('Sesión cerrada correctamente', 'info');
 }
 
+function aplicarTema(tema) {
+    const t = TEMAS[tema] ? tema : 'azul';
+    document.documentElement.dataset.tema = t;
+    guardar(CLAVE_TEMA, t);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', TEMAS[t]);
+    document.querySelectorAll('[data-tema-select]').forEach((s) => { s.value = t; });
+    if (S.modulo === 'finanzas' && S.fin && S.fin.metricas) pintarMetricas(S.fin.metricas);
+}
+
 async function iniciarSesion(usuario) {
     S.usuario = usuario;
     if (usuario.debe_cambiar_password) { mostrarCambioPassword(true); return; }
@@ -231,7 +245,12 @@ async function iniciarSesion(usuario) {
     $('payout-fecha').max = hoyLocal();
     $('asistencia-fecha-picker').value = hoyLocal();
     $('asistencia-fecha-picker').max = hoyLocal();
-    document.querySelectorAll('.col-repartidor').forEach((th) => th.classList.toggle('hidden', usuario.rol === R.REP));
+    const esRep = usuario.rol === R.REP;
+    document.querySelectorAll('.col-repartidor').forEach((th) => th.classList.toggle('hidden', esRep));
+    document.querySelectorAll('.col-rutas-acc').forEach((th) => th.classList.toggle('hidden', esRep));
+    $('btn-rechazo-rapido').classList.toggle('hidden', esRep);
+    $('rutas-aviso-solo-lectura').classList.toggle('hidden', !esRep);
+    aplicarTema(leer(CLAVE_TEMA) || document.documentElement.dataset.tema || 'azul');
     construirNavegacion();
     mostrarVista('app');
     navegar(INICIO_POR_ROL[usuario.rol]);
@@ -428,6 +447,7 @@ async function pintarNomina() {
     const req = ++S.nom.req;
     cargandoTabla('tabla-corte-semanal-body', 9);
     $('btn-imprimir-recibo').disabled = true;
+    $('btn-exportar-nomina').disabled = true;
     const q = new URLSearchParams({ fecha: S.nom.fecha });
     if (esAdmin()) q.set('id_repartidor', S.nom.id);
     const d = await api(`/nomina/semanal?${q}`);
@@ -470,21 +490,35 @@ async function pintarNomina() {
     setTexto('tf-pendiente', moneda(t.pendiente));
     prepararRecibo(d);
     $('btn-imprimir-recibo').disabled = false;
+    $('btn-exportar-nomina').disabled = false;
 }
 
 function prepararRecibo(d) {
     const t = d.totales;
     const rep = esAdmin() ? (S.nom.reps || []).find((u) => u.id_usuario === d.repartidor.id_usuario) : S.usuario;
     const matricula = (rep && rep.matricula_empleado) || String(d.repartidor.id_usuario);
+    const agencia = (rep && rep.agencia_asignada) || 'BDO';
     setTexto('recibo-semana', `${fmtFecha(d.semana_inicio)} al ${fmtFecha(d.semana_fin)}`);
     setTexto('recibo-repartidor', d.repartidor.nombre);
     setTexto('recibo-matricula', matricula);
+    setTexto('recibo-agencia', agencia);
+    setTexto('recibo-efectividad', pct(t.efectividad));
+    setTexto('recibo-firma-rep', `${d.repartidor.nombre} (${matricula})`);
     setTexto('recibo-folio', `NOM-${matricula}-${d.semana_inicio.replace(/-/g, '')}`);
     setTexto('recibo-fecha', fmtFecha(hoyLocal()));
     const estatus = t.paga === 0 && t.bonos === 0 && t.descuentos === 0 ? 'SIN MOVIMIENTOS'
         : t.pendiente <= 0 && t.liquidado > 0 ? 'LIQUIDADO'
             : t.liquidado > 0 ? 'LIQUIDADO PARCIAL' : 'PENDIENTE DE LIQUIDAR';
     setTexto('recibo-estatus', estatus);
+
+    const etq = { LIQUIDADO: 'Liquidado', POR_LIQUIDAR: 'Por liquidar', SIN_ENTREGAS: 'Sin entregas', FUTURO: 'Futuro' };
+    $('recibo-dias-body').innerHTML = (d.dias || []).map((x) => `<tr>
+        <td>${esc(x.dia)}</td><td>${esc(fmtFecha(x.fecha))}</td>
+        <td class="text-center">${x.asignados}</td><td class="text-center">${x.entregados}</td>
+        <td class="text-center">${x.rechazados}</td><td class="text-center">${pct(x.efectividad)}</td>
+        <td class="text-right">${x.entregados ? moneda(x.tarifa) : '—'}</td>
+        <td class="text-right">${moneda(x.paga)}</td><td class="text-center">${esc(etq[x.estado] || x.estado)}</td></tr>`).join('');
+
     setTexto('recibo-entregados', String(t.entregados));
     setTexto('recibo-tarifa', t.entregados ? moneda(t.paga / t.entregados) : '-');
     setTexto('recibo-subtotal', moneda(t.paga));
@@ -494,6 +528,20 @@ function prepararRecibo(d) {
     setTexto('recibo-neto', `${moneda(t.neto)} MXN`);
     setTexto('recibo-liquidado', moneda(t.liquidado));
     setTexto('recibo-pendiente', moneda(t.pendiente));
+}
+
+function exportarNominaRepartidor() {
+    const d = S.nom.data;
+    if (!d) { toast('No hay nómina cargada para exportar.', 'info'); return; }
+    const t = d.totales;
+    const filas = (d.dias || []).map((x) => [
+        d.repartidor.nombre, x.dia, x.fecha, x.asignados, x.entregados, x.rechazados,
+        pct(x.efectividad), x.entregados ? x.tarifa : 0, x.paga, x.estado
+    ]);
+    filas.push(['TOTAL SEMANA', `${d.semana_inicio} al ${d.semana_fin}`, '', t.asignados, t.entregados, t.rechazados, pct(t.efectividad), '', t.paga, `Neto ${t.neto} (Bonos ${t.bonos}, Desc ${t.descuentos})`]);
+    descargarCsv(`nomina_semanal_${d.repartidor.id_usuario}`,
+        ['Repartidor', 'Dia', 'Fecha', 'Asignados', 'Entregados', 'Rechazos', 'Efectividad', 'Tarifa', 'Paga del dia', 'Estatus'],
+        filas);
 }
 
 function moverSemana(dias) {
@@ -506,40 +554,76 @@ function moverSemana(dias) {
 }
 
 // =====================================================================
-// MIS RUTAS (REPARTIDOR; el ADMIN ve las rutas de todos)
+// MIS RUTAS (REPARTIDOR: solo consulta día anterior / rechazados / asignados;
+//            ADMIN: controla y registra los movimientos)
 // =====================================================================
+const esDiaAnterior = (p) => (p.fecha_ingreso || '').slice(0, 10) < hoyLocal();
+const esRechazo = (p) => p.estado_paquete === 'RECHAZADO' || p.estado_paquete === 'NO_ENTREGADO';
+const esPendienteRuta = (p) => p.estado_paquete === 'ASIGNADO' || p.estado_paquete === 'EN_RUTA';
+const FILTROS_RUTAS = {
+    RELEVANTES: (p) => esDiaAnterior(p) || p.reasignado > 0 || esRechazo(p) || esPendienteRuta(p) || (p.fecha_entrega || '').slice(0, 10) === hoyLocal(),
+    ANTERIORES: (p) => esDiaAnterior(p) || p.reasignado > 0,
+    RECHAZADOS: (p) => esRechazo(p),
+    TODOS: () => true
+};
+
 async function cargarMisRutas() {
     const rep = S.usuario.rol === R.REP;
-    const cols = rep ? 7 : 8;
-    setTexto('rutas-subtitulo', rep ? 'Paquetes bajo tu custodia para la jornada de hoy' : 'Paquetes asignados o en ruta de todos los repartidores');
+    const cols = rep ? 6 : 8;
+    setTexto('t-rutas', rep ? 'Mis paquetes asignados (solo consulta)' : 'Paquetes en ruta y pendientes');
+    setTexto('rutas-subtitulo', rep
+        ? 'Consulta los paquetes que llevas, incluyendo del día anterior, reasignados o rechazados'
+        : 'Control operativo de paquetes en ruta, del día anterior y rechazados');
     cargandoTabla('tabla-mis-paquetes-body', cols);
     const d = await api('/paquetes');
+    S.rutas.lista = d.paquetes || [];
+    S.pk = new Map(S.rutas.lista.map((p) => [p.id_paquete, p]));
     const hoy = hoyLocal();
-    const activos = d.paquetes.filter((p) => p.estado_paquete === 'ASIGNADO' || p.estado_paquete === 'EN_RUTA');
-    const hechos = d.paquetes.filter((p) => ['ENTREGADO', 'RECHAZADO', 'NO_ENTREGADO'].includes(p.estado_paquete) && (p.fecha_entrega || p.fecha_rechazo || '').slice(0, 10) === hoy);
-    S.pk = new Map([...activos, ...hechos].map((p) => [p.id_paquete, p]));
+    const activos = S.rutas.lista.filter(esPendienteRuta);
+    const antORech = S.rutas.lista.filter((p) => (esDiaAnterior(p) || p.reasignado > 0 || esRechazo(p)) && p.estado_paquete !== 'ENTREGADO');
+    const hechosHoy = S.rutas.lista.filter((p) => p.estado_paquete === 'ENTREGADO' && (p.fecha_entrega || '').slice(0, 10) === hoy);
     setTexto('contador-paquetes-ruta', String(activos.length));
-    setTexto('contador-completados', String(hechos.length));
-    if (!activos.length && !hechos.length) { filaInfo('tabla-mis-paquetes-body', cols, 'No tienes paquetes asignados por ahora.'); return; }
+    setTexto('contador-anteriores-rech', String(antORech.length));
+    setTexto('contador-completados', String(hechosHoy.length));
+    pintarMisRutas();
+}
+
+function pintarMisRutas() {
+    const rep = S.usuario.rol === R.REP;
+    const cols = rep ? 6 : 8;
+    document.querySelectorAll('#pills-rutas .pill').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filtro === S.rutas.filtro)));
+    const lista = S.rutas.lista.filter(FILTROS_RUTAS[S.rutas.filtro] || FILTROS_RUTAS.RELEVANTES);
+    if (!lista.length) { filaInfo('tabla-mis-paquetes-body', cols, 'No hay paquetes que coincidan con este filtro.'); return; }
     const fila = (p) => {
-        let acc = '<span class="text-tx3">Completado</span>';
-        if (p.estado_paquete === 'ASIGNADO') {
-            acc = `<button type="button" class="btn btn-sm btn-primary" data-accion="ruta-iniciar" data-id="${p.id_paquete}">Iniciar ruta</button>
-                   <button type="button" class="btn btn-sm btn-danger" data-accion="ruta-rechazar" data-id="${p.id_paquete}">Rechazar</button>`;
-        } else if (p.estado_paquete === 'EN_RUTA') {
-            acc = `<button type="button" class="btn btn-sm btn-ok" data-accion="ruta-entregar" data-id="${p.id_paquete}">Entregar</button>
-                   <button type="button" class="btn btn-sm btn-danger" data-accion="ruta-rechazar" data-id="${p.id_paquete}">Rechazar</button>`;
+        const origen = [];
+        if (esDiaAnterior(p)) origen.push(`<span class="badge b-amber" title="Ingreso ${esc(fmtFecha(p.fecha_ingreso))}">Día anterior (${esc(fmtFecha(p.fecha_ingreso))})</span>`);
+        if (p.reasignado > 0) origen.push('<span class="badge b-cyan">Reasignado</span>');
+        if (!origen.length) origen.push(`<span class="badge b-slate">Hoy (${esc(p.etiqueta_ruta || '#')})</span>`);
+
+        let accHtml = '';
+        if (!rep) {
+            let acc = '<span class="text-tx3">Completado</span>';
+            if (p.estado_paquete === 'ASIGNADO') {
+                acc = `<button type="button" class="btn btn-sm btn-primary" data-accion="ruta-iniciar" data-id="${p.id_paquete}">Iniciar ruta</button>
+                       <button type="button" class="btn btn-sm btn-danger" data-accion="ruta-rechazar" data-id="${p.id_paquete}">Rechazar</button>`;
+            } else if (p.estado_paquete === 'EN_RUTA') {
+                acc = `<button type="button" class="btn btn-sm btn-ok" data-accion="ruta-entregar" data-id="${p.id_paquete}">Entregar</button>
+                       <button type="button" class="btn btn-sm btn-danger" data-accion="ruta-rechazar" data-id="${p.id_paquete}">Rechazar</button>`;
+            }
+            accHtml = `<td class="text-center space-x-1 whitespace-nowrap">${acc}</td>`;
         }
         const motivo = p.motivo_incidencia && p.estado_paquete !== 'ENTREGADO' ? `<div class="text-xs text-neg mt-1">${esc(p.motivo_incidencia)}</div>` : '';
         return `<tr>
-            <td class="guia">${esc(p.codigo_guia)}</td><td class="font-mono text-tx2">${esc(p.etiqueta_ruta)}</td>
-            <td>${esc(p.agencia)}</td><td class="font-medium text-tx">${esc(p.destinatario)}</td>
+            <td class="guia">${esc(p.codigo_guia)}</td>
+            <td class="space-y-1">${origen.join(' ')}</td>
+            <td>${esc(p.agencia)}</td>
+            <td class="font-medium text-tx">${esc(p.destinatario)}</td>
             <td class="text-tx2">${esc(p.direccion_entrega)}${motivo}</td>
-            ${rep ? '' : `<td>${esc(p.nombre_repartidor || '—')}</td>`}
+            ${rep ? '' : `<td>${esc(p.nombre_repartidor || 'En bodega')}</td>`}
             <td class="text-center">${badgeEstado(p.estado_paquete)}</td>
-            <td class="text-center space-x-1 whitespace-nowrap">${acc}</td></tr>`;
+            ${accHtml}</tr>`;
     };
-    $('tabla-mis-paquetes-body').innerHTML = [...activos, ...hechos].map(fila).join('');
+    $('tabla-mis-paquetes-body').innerHTML = lista.map(fila).join('');
 }
 
 const cambiarEstatus = (id, cuerpo) => api(`/paquetes/${encodeURIComponent(id)}/estatus`, { method: 'PATCH', body: cuerpo });
@@ -717,6 +801,13 @@ async function cargarInventario() {
         if (p.estado_paquete === 'EN_BODEGA' || p.estado_paquete === 'ASIGNADO') {
             acc += ` <button type="button" class="btn btn-sm btn-warn" data-accion="asignar" data-id="${p.id_paquete}">${p.estado_paquete === 'ASIGNADO' ? 'Cambiar repartidor' : 'Asignar'}</button>`;
         }
+        if (p.estado_paquete === 'ASIGNADO') {
+            acc += ` <button type="button" class="btn btn-sm btn-primary" data-accion="ruta-iniciar" data-id="${p.id_paquete}">Iniciar ruta</button>`;
+        }
+        if (p.estado_paquete === 'EN_RUTA') {
+            acc += ` <button type="button" class="btn btn-sm btn-ok" data-accion="ruta-entregar" data-id="${p.id_paquete}">Entregar</button>
+                     <button type="button" class="btn btn-sm btn-danger" data-accion="ruta-rechazar" data-id="${p.id_paquete}">Rechazar</button>`;
+        }
         if (p.estado_paquete === 'ENTREGADO' && esAdmin()) {
             acc += p.id_corte
                 ? ' <span class="badge b-slate" title="Ya está en un corte liquidado">Liquidado</span>'
@@ -813,6 +904,7 @@ function grafica(canvasId, config) {
 }
 
 function pintarMetricas(d) {
+    S.fin.metricas = d;
     const mensual = d.mensual || [];
     const actual = mensual[mensual.length - 1] || { comisiones: 0, entregados: 0, mes: '' };
     const f = d.finanzas || {};
@@ -824,38 +916,47 @@ function pintarMetricas(d) {
     setTexto('kpi-pendiente-sub', 'Entregas aún sin corte');
     setTexto('kpi-promedio-tarifa', moneda(f.tarifa_promedio));
 
-    const texto = '#8f8f95';
-    const rejilla = 'rgba(237,237,237,0.08)';
+    const cs = getComputedStyle(document.documentElement);
+    const colAcc = cs.getPropertyValue('--acc').trim() || '#00d2ff';
+    const colTx = cs.getPropertyValue('--tx').trim() || '#f0f9ff';
+    const colTx2 = cs.getPropertyValue('--tx2').trim() || '#bae6fd';
+    const colTx3 = cs.getPropertyValue('--tx3').trim() || '#7dd3fc';
+    const colNeg = cs.getPropertyValue('--neg').trim() || '#fb7185';
+    const colWarn = cs.getPropertyValue('--warn').trim() || '#fbbf24';
+    const colLine = cs.getPropertyValue('--line').trim() || 'rgba(255,255,255,0.12)';
+    const colCard = cs.getPropertyValue('--bg-page').trim() || '#03121e';
+    const colRaised = cs.getPropertyValue('--bg-sticky').trim() || '#092438';
+
     const mono = { family: "'IBM Plex Mono', ui-monospace, monospace", size: 12 };
     const sans = { family: "'IBM Plex Sans', system-ui, sans-serif", size: 12 };
-    const tooltip = { backgroundColor: '#232325', borderColor: 'rgba(237,237,237,0.16)', borderWidth: 1, titleColor: '#ededed', bodyColor: '#a1a1a6', padding: 12, cornerRadius: 8, titleFont: sans, bodyFont: sans };
+    const tooltip = { backgroundColor: colRaised, borderColor: colLine, borderWidth: 1, titleColor: colTx, bodyColor: colTx2, padding: 12, cornerRadius: 8, titleFont: sans, bodyFont: sans };
     const hayMensual = mensual.some((m) => m.entregados > 0 || m.comisiones > 0);
     $('chart-vacio-comisiones').classList.toggle('hidden', hayMensual);
     grafica('chart-comisiones', {
         data: {
             labels: mensual.map((m) => mesCorto(m.mes)),
             datasets: [
-                { type: 'bar', label: 'Nómina liquidada (MXN)', data: mensual.map((m) => m.comisiones), backgroundColor: mensual.map((m, i) => (i === mensual.length - 1 ? '#2dd4bf' : 'rgba(45,212,191,0.34)')), borderRadius: 4, maxBarThickness: 44, yAxisID: 'y', order: 2 },
-                { type: 'line', label: 'Entregas', data: mensual.map((m) => m.entregados), borderColor: '#a1a1a6', backgroundColor: '#ededed', borderWidth: 2, stepped: true, pointRadius: 3, pointHoverRadius: 5, yAxisID: 'y1', order: 1 }
+                { type: 'bar', label: 'Nómina liquidada (MXN)', data: mensual.map((m) => m.comisiones), backgroundColor: mensual.map((m, i) => (i === mensual.length - 1 ? colAcc : 'rgba(56,189,248,0.34)')), borderRadius: 4, maxBarThickness: 44, yAxisID: 'y', order: 2 },
+                { type: 'line', label: 'Entregas', data: mensual.map((m) => m.entregados), borderColor: colTx2, backgroundColor: colTx, borderWidth: 2, stepped: true, pointRadius: 3, pointHoverRadius: 5, yAxisID: 'y1', order: 1 }
             ]
         },
         options: {
             responsive: true, maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { align: 'start', labels: { color: '#a1a1a6', font: sans, boxWidth: 12, boxHeight: 12 } }, tooltip },
+            plugins: { legend: { align: 'start', labels: { color: colTx2, font: sans, boxWidth: 12, boxHeight: 12 } }, tooltip },
             scales: {
-                x: { ticks: { color: texto, font: mono }, grid: { color: rejilla }, border: { color: rejilla } },
-                y: { beginAtZero: true, ticks: { color: texto, font: mono }, grid: { color: rejilla }, border: { display: false } },
-                y1: { beginAtZero: true, position: 'right', ticks: { color: texto, precision: 0, font: mono }, grid: { drawOnChartArea: false }, border: { display: false } }
+                x: { ticks: { color: colTx3, font: mono }, grid: { color: colLine }, border: { color: colLine } },
+                y: { beginAtZero: true, ticks: { color: colTx3, font: mono }, grid: { color: colLine }, border: { display: false } },
+                y1: { beginAtZero: true, position: 'right', ticks: { color: colTx3, precision: 0, font: mono }, grid: { drawOnChartArea: false }, border: { display: false } }
             }
         }
     });
 
     const p = d.paquetes || {};
     const partes = [
-        ['Entregados', p.entregados || 0, '#2dd4bf'], ['En ruta / asignados', (p.en_ruta || 0) + (p.asignados || 0), '#a1a1a6'],
-        ['En bodega', p.en_bodega || 0, '#6b6b70'], ['Rechazados / no entregados', (p.rechazados || 0) + (p.no_entregados || 0), '#f0686c'],
-        ['Devueltos', p.devueltos || 0, '#3d3d41']
+        ['Entregados', p.entregados || 0, colAcc], ['En ruta / asignados', (p.en_ruta || 0) + (p.asignados || 0), colTx2],
+        ['En bodega', p.en_bodega || 0, colWarn], ['Rechazados / no entregados', (p.rechazados || 0) + (p.no_entregados || 0), colNeg],
+        ['Devueltos', p.devueltos || 0, '#475569']
     ];
     const total = partes.reduce((a, x) => a + x[1], 0);
     $('donut-vacio').classList.toggle('hidden', total > 0);
@@ -866,7 +967,7 @@ function pintarMetricas(d) {
     setTexto('stat-rechazos-breakdown', String(partes[3][1]));
     grafica('chart-distribucion', total === 0 ? null : {
         type: 'doughnut',
-        data: { labels: partes.map((x) => x[0]), datasets: [{ data: partes.map((x) => x[1]), backgroundColor: partes.map((x) => x[2]), borderColor: '#19191b', borderWidth: 2 }] },
+        data: { labels: partes.map((x) => x[0]), datasets: [{ data: partes.map((x) => x[1]), backgroundColor: partes.map((x) => x[2]), borderColor: colCard, borderWidth: 2 }] },
         options: { responsive: true, maintainAspectRatio: false, cutout: '76%', plugins: { legend: { display: false }, tooltip } }
     });
 }
@@ -908,11 +1009,39 @@ function pintarCortes() {
         <td class="text-center"><span class="badge b-emerald">${esc(c.estado_pago)}</span></td><td>${esc(c.nombre_administrador)}</td></tr>`).join('');
 }
 
+function exportarPagosDia() {
+    if (!S.fin.pagos.length) { toast('No hay datos del corte para exportar.', 'info'); return; }
+    const fecha = S.fin.fecha || hoyLocal();
+    const filas = S.fin.pagos.map((r) => [
+        fecha, r.matricula_empleado, r.nombre, r.agencia_asignada,
+        r.asignados_hoy, r.entregados_hoy, r.rechazados_hoy, pct(r.efectividad),
+        r.tarifa, r.entregas_pendientes, r.total_pendiente,
+        r.pagado_en_fecha != null ? r.pagado_en_fecha : 0,
+        r.pagado_en_fecha != null ? 'PAGADO' : (r.entregas_pendientes > 0 ? 'PENDIENTE' : 'SIN ENTREGAS')
+    ]);
+    const totEnt = S.fin.pagos.reduce((a, r) => a + (r.entregados_hoy || 0), 0);
+    const totAsig = S.fin.pagos.reduce((a, r) => a + (r.asignados_hoy || 0), 0);
+    const totRech = S.fin.pagos.reduce((a, r) => a + (r.rechazados_hoy || 0), 0);
+    const totPend = S.fin.pagos.reduce((a, r) => a + (r.total_pendiente || 0), 0);
+    const totPag = S.fin.pagos.reduce((a, r) => a + (r.pagado_en_fecha || 0), 0);
+    filas.push(['TOTAL', '', `${S.fin.pagos.length} repartidor(es)`, '', totAsig, totEnt, totRech, '', '', '', Number(totPend.toFixed(2)), Number(totPag.toFixed(2)), '']);
+    descargarCsv(`corte_del_dia_${fecha}`,
+        ['Fecha', 'Matricula', 'Repartidor', 'Agencia', 'Asignados hoy', 'Entregados hoy', 'Rechazos hoy', 'Efectividad', 'Tarifa', 'Entregas pendientes', 'Pendiente por pagar', 'Pagado en fecha', 'Estatus'],
+        filas);
+}
+
 function exportarCortes() {
-    if (!S.fin.cortes.length) { toast('No hay cortes para exportar.', 'info'); return; }
+    if (!S.fin.cortes.length) { toast('No hay cortes liquidados en el historial para exportar.', 'info'); return; }
+    const filas = S.fin.cortes.map((c) => [c.id_corte, c.fecha_corte, c.nombre_repartidor, c.matricula_empleado, c.total_entregados, c.tarifa_aplicada, c.subtotal_entregas, c.bono_adicional, c.descuentos, c.total_pagar, c.estado_pago, c.observaciones, c.nombre_administrador]);
+    const totEnt = S.fin.cortes.reduce((a, c) => a + (c.total_entregados || 0), 0);
+    const totSub = S.fin.cortes.reduce((a, c) => a + (c.subtotal_entregas || 0), 0);
+    const totBon = S.fin.cortes.reduce((a, c) => a + (c.bono_adicional || 0), 0);
+    const totDes = S.fin.cortes.reduce((a, c) => a + (c.descuentos || 0), 0);
+    const totPag = S.fin.cortes.reduce((a, c) => a + (c.total_pagar || 0), 0);
+    filas.push(['TOTAL', '', `${S.fin.cortes.length} corte(s)`, '', totEnt, '', Number(totSub.toFixed(2)), Number(totBon.toFixed(2)), Number(totDes.toFixed(2)), Number(totPag.toFixed(2)), '', '', '']);
     descargarCsv('cortes_nomina',
         ['Folio', 'Fecha corte', 'Repartidor', 'Matricula', 'Entregados', 'Tarifa', 'Subtotal', 'Bono', 'Descuentos', 'Total pagado', 'Estado', 'Observaciones', 'Administrador'],
-        S.fin.cortes.map((c) => [c.id_corte, c.fecha_corte, c.nombre_repartidor, c.matricula_empleado, c.total_entregados, c.tarifa_aplicada, c.subtotal_entregas, c.bono_adicional, c.descuentos, c.total_pagar, c.estado_pago, c.observaciones, c.nombre_administrador]));
+        filas);
 }
 
 function liquidarTodo() {
@@ -1291,7 +1420,10 @@ const ACCIONES = {
     },
     'historial': (d) => abrirHistorial(d.id),
     'exportar-inventario': () => exportarInventario(),
+    'exportar-pagos-dia': () => exportarPagosDia(),
     'exportar-cortes': () => exportarCortes(),
+    'exportar-nomina': () => exportarNominaRepartidor(),
+    'filtro-rutas': (d) => { S.rutas.filtro = d.filtro; pintarMisRutas(); },
     'filtro-payouts': (d) => { S.fin.filtro = d.filtro; pintarPagos(); },
     'liquidar': (d) => abrirLiquidar(Number(d.id)),
     'auditar': (d) => { S.nom.id = Number(d.id); navegar('nomina-repartidor'); },
@@ -1335,7 +1467,7 @@ const ENVIOS = {
 };
 
 // Estas acciones no se bloquean solas (cada una gestiona su propio estado)
-const SIN_BLOQUEO = new Set(['ir', 'cerrar-dialogo', 'semana-prev', 'semana-next', 'semana-actual', 'imprimir-recibo', 'filtro-payouts', 'pw-cancelar']);
+const SIN_BLOQUEO = new Set(['ir', 'cerrar-dialogo', 'semana-prev', 'semana-next', 'semana-actual', 'imprimir-recibo', 'exportar-nomina', 'exportar-pagos-dia', 'exportar-cortes', 'exportar-inventario', 'filtro-payouts', 'filtro-rutas', 'pw-cancelar']);
 document.addEventListener('click', async (e) => {
     const el = e.target.closest('[data-accion]');
     if (!el || el.disabled) return;
@@ -1385,8 +1517,11 @@ $('scan-indiv-guia').addEventListener('keydown', (e) => {
     }
 });
 
+document.querySelectorAll('[data-tema-select]').forEach((sel) => sel.addEventListener('change', (e) => aplicarTema(e.target.value)));
+
 // ---------------------------------------------------------------- arranque
 async function arrancar() {
+    aplicarTema(leer(CLAVE_TEMA) || document.documentElement.dataset.tema || 'azul');
     S.token = leer(CLAVE_TOKEN);
     if (!S.token) { mostrarVista('login'); return; }
     try {

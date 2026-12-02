@@ -154,9 +154,13 @@ class TestAuth(Base):
         self.assertTrue(js['paquetes'] and all(p['id_repartidor'] == 3 for p in js['paquetes']))
         for m, suf, b in [('GET', 'historial', None), ('PATCH', 'estatus', {'nuevo_estado': 'ENTREGADO'}),
                           ('PATCH', 'rechazar', {'motivo_incidencia': 'x'})]:
-            self.assertEqual(self.req(m, f'/api/paquetes/{ajeno}/{suf}', b, t['rep1'])[0], 404, suf)
+            esperado = 404 if m == 'GET' else 403
+            self.assertEqual(self.req(m, f'/api/paquetes/{ajeno}/{suf}', b, t['rep1'])[0], esperado, suf)
         self.assertEqual(self.db('SELECT estado_paquete FROM paquetes WHERE id_paquete=?', (ajeno,))[0][0], 'EN_RUTA')
-        self.assertEqual(self.req('PATCH', f'/api/paquetes/{propio}/estatus', {'nuevo_estado': 'ENTREGADO'}, t['rep1'])[0], 200)
+        # el repartidor no puede hacer movimientos de paquetes (solo Admin / Operador)
+        self.assertEqual(self.req('PATCH', f'/api/paquetes/{propio}/estatus', {'nuevo_estado': 'ENTREGADO'}, t['rep1'])[0], 403)
+        self.assertEqual(self.req('PATCH', f'/api/paquetes/{propio}/rechazar', {'motivo_incidencia': 'Cliente ausente'}, t['rep1'])[0], 403)
+        self.assertEqual(self.req('PATCH', f'/api/paquetes/{propio}/estatus', {'nuevo_estado': 'ENTREGADO'}, t['adm'])[0], 200)
         # preliminar: forzado al propio
         s, js, _ = self.req('GET', '/api/cortes/calcular-preliminar?id_repartidor=4', token=t['rep1'])
         self.assertEqual((s, js['repartidor']['id_usuario']), (200, 3))
@@ -274,11 +278,11 @@ class TestAuditoria(Base):
         self.assertEqual(s, 201)
         pid = js['id_paquete']
         self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/asignar', {'id_repartidor': 3, 'id_usuario': 1}, t['ope'])[0], 200)
-        self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/rechazar', {'id_usuario': 1, 'motivo_incidencia': 'Cliente ausente'}, t['rep1'])[0], 200)
+        self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/rechazar', {'id_usuario': 1, 'motivo_incidencia': 'Cliente ausente'}, t['ope'])[0], 200)
         self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/reasignar', {'id_repartidor': 4}, t['adm'])[0], 200)
-        self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/estatus', {'nuevo_estado': 'EN_RUTA'}, t['rep2'])[0], 200)
+        self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/estatus', {'nuevo_estado': 'EN_RUTA'}, t['adm'])[0], 200)
         usuarios = [r[0] for r in self.db('SELECT id_usuario FROM bitacora_movimientos WHERE id_paquete=? ORDER BY id_bitacora', (pid,))]
-        self.assertEqual(usuarios, [2, 2, 3, 1, 4])
+        self.assertEqual(usuarios, [2, 2, 2, 1, 1])
         # la bitácora guarda quién tenía el paquete en cada movimiento
         self.assertEqual([r[0] for r in self.db('SELECT id_repartidor FROM bitacora_movimientos WHERE id_paquete=? ORDER BY id_bitacora', (pid,))], [None, 3, 3, 4, 4])
         s, js, _ = self.req('POST', '/api/cortes', {'id_repartidor': 3, 'total_entregados': 2, 'id_administrador': 4}, t['adm'])
@@ -339,10 +343,10 @@ class TestEstados(Fase2):
                 self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/estatus', {'nuevo_estado': nuevo, **b}, t['adm'])[0], 400, (nuevo, b))
             self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/estatus', {'nuevo_estado': nuevo, 'motivo_incidencia': '  válido  '}, t['adm'])[0], 200)
         pid = self.paq('EN_RUTA', 3)
-        self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/rechazar', {}, t['rep1'])[0], 400)
-        self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/rechazar', {'motivo_incidencia': 'x'}, t['rep1'])[0], 400)
+        self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/rechazar', {}, t['adm'])[0], 400)
+        self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/rechazar', {'motivo_incidencia': 'x'}, t['adm'])[0], 400)
         self.assertEqual(self.estado(pid), 'EN_RUTA')
-        self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/rechazar', {'motivo_incidencia': 'Cliente ausente'}, t['rep1'])[0], 200)
+        self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/rechazar', {'motivo_incidencia': 'Cliente ausente'}, t['adm'])[0], 200)
         # rechazar solo desde ASIGNADO o EN_RUTA
         for est in ['EN_BODEGA', 'ENTREGADO', 'RECHAZADO', 'DEVUELTO']:
             p2 = self.paq(est, 3)
@@ -372,7 +376,7 @@ class TestEstados(Fase2):
         self.assertEqual(self.req('PATCH', f'/api/paquetes/{p}/estatus', b, t['adm'])[0], 200)
         self.assertEqual(self.db('SELECT estado_paquete, fecha_entrega FROM paquetes WHERE id_paquete=?', (p,))[0][:], ('EN_RUTA', None))
         # con corte ya pagado no se puede revertir
-        self.assertEqual(self.req('PATCH', f'/api/paquetes/{p}/estatus', {'nuevo_estado': 'ENTREGADO'}, t['rep1'])[0], 200)
+        self.assertEqual(self.req('PATCH', f'/api/paquetes/{p}/estatus', {'nuevo_estado': 'ENTREGADO'}, t['adm'])[0], 200)
         self.assertEqual(self.req('POST', '/api/cortes', {'id_repartidor': 3}, t['adm'])[0], 201)
         self.assertEqual(self.req('PATCH', f'/api/paquetes/{p}/estatus', b, t['adm'])[0], 409)
         self.assertEqual(self.estado(p), 'ENTREGADO')
@@ -399,7 +403,7 @@ class TestEstados(Fase2):
         t = self.tokens()
         a3, a4 = self.prelim(t['adm'], 3)['metricas'], self.prelim(t['adm'], 4)['metricas']
         pid = self.req('POST', '/api/paquetes', {'codigo_guia': 'rr1', 'destinatario': 'd', 'direccion_entrega': 'x', 'id_repartidor': 3}, t['ope'])[1]['id_paquete']
-        self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/rechazar', {'motivo_incidencia': 'Cliente ausente'}, t['rep1'])[0], 200)
+        self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/rechazar', {'motivo_incidencia': 'Cliente ausente'}, t['ope'])[0], 200)
         self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/reasignar', {'id_repartidor': 4}, t['ope'])[0], 200)
         d3, d4 = self.prelim(t['adm'], 3)['metricas'], self.prelim(t['adm'], 4)['metricas']
         self.assertEqual(d3['rechazados'], a3['rechazados'] + 1)
@@ -535,7 +539,7 @@ class TestCortes(Fase2):
         self.assertEqual(self.req('POST', '/api/cortes', {'id_repartidor': 3}, t['adm'])[0], 409)
         # entrega de hoy + una entrega tardía de hace 3 días que nunca se pagó
         en_ruta = self.db("SELECT id_paquete FROM paquetes WHERE id_repartidor=3 AND estado_paquete='EN_RUTA'")[0][0]
-        self.assertEqual(self.req('PATCH', f'/api/paquetes/{en_ruta}/estatus', {'nuevo_estado': 'ENTREGADO'}, t['rep1'])[0], 200)
+        self.assertEqual(self.req('PATCH', f'/api/paquetes/{en_ruta}/estatus', {'nuevo_estado': 'ENTREGADO'}, t['adm'])[0], 200)
         self.paq('ENTREGADO', 3, f'{(date.today() - timedelta(days=3)).isoformat()} 09:00:00')
         s, js, _ = self.req('POST', '/api/cortes', {'id_repartidor': 3}, t['adm'])
         self.assertEqual((s, js['corte']['total_entregados'], js['total_pagar']), (201, 2, 40.0))
@@ -875,7 +879,7 @@ class TestRBAC(Fase2):
                     s, js, _ = self.req(m, p, {} if m in ('POST', 'PATCH', 'PUT') else None, tok)
                     self.assertTrue(s >= 400 and not (js or {}).get('usuarios') and not (js or {}).get('cortes'), (m, p, s))
         # una barra codificada dentro del id no cambia la ruta ni el rol
-        self.assertEqual(self.req('PATCH', '/api/paquetes/1%2Fasignar/estatus', {'nuevo_estado': 'EN_RUTA'}, t['rep2'])[0], 404)
+        self.assertEqual(self.req('PATCH', '/api/paquetes/1%2Fasignar/estatus', {'nuevo_estado': 'EN_RUTA'}, t['adm'])[0], 404)
 
     def test_query_duplicada_no_salta_el_filtro_forzado(self):
         t = self.tokens()
@@ -925,7 +929,7 @@ class TestGuias(Fase2):
         s, js, _ = self.req('GET', f'/api/paquetes/{a}/historial?por=guia', token=t['adm'])
         self.assertEqual(js['paquete']['id_paquete'], b)
         # las acciones caen sobre el mismo paquete que se consulta
-        self.assertEqual(self.req('PATCH', f'/api/paquetes/{a}/estatus?por=guia', {'nuevo_estado': 'ENTREGADO'}, t['rep1'])[0], 200)
+        self.assertEqual(self.req('PATCH', f'/api/paquetes/{a}/estatus?por=guia', {'nuevo_estado': 'ENTREGADO'}, t['adm'])[0], 200)
         self.assertEqual((self.estado(a), self.estado(b)), ('EN_RUTA', 'ENTREGADO'))
         # formas no canónicas nunca se leen como id
         for raro in ('1e0', '%2B1', '01', '1.0', '%201', '0x1'):
@@ -1095,21 +1099,24 @@ class TestConcurrencia(Fase2):
         t = self.tokens()
         pid = self.paq('EN_RUTA', 3)
         ent = lambda tok: (lambda: self.req('PATCH', f'/api/paquetes/{pid}/estatus', {'nuevo_estado': 'ENTREGADO'}, tok)[0])
-        res = self.hilos([ent(t['rep1']), ent(t['adm']), ent(t['rep1']), ent(t['rep2'])])
-        self.assertEqual(sorted(res), [200, 404, 409, 409])
+        res = self.hilos([ent(t['adm']), ent(t['ope']), ent(t['adm']), ent(t['rep1'])])
+        self.assertEqual(sorted(res), [200, 403, 409, 409])
         self.assertEqual(self.db("SELECT COUNT(*) FROM bitacora_movimientos WHERE id_paquete=? AND estado_nuevo='ENTREGADO'", (pid,))[0][0], 1)
 
     def test_asignar_contra_entregar(self):
         t = self.tokens()
         for _ in range(6):
             pid = self.paq('ASIGNADO', 3)
-            res = self.hilos([lambda: self.req('PATCH', f'/api/paquetes/{pid}/estatus', {'nuevo_estado': 'ENTREGADO'}, t['rep1'])[0],
+            res = self.hilos([lambda: self.req('PATCH', f'/api/paquetes/{pid}/estatus', {'nuevo_estado': 'ENTREGADO'}, t['adm'])[0],
                               lambda: self.req('PATCH', f'/api/paquetes/{pid}/asignar', {'id_repartidor': 4}, t['ope'])[0]])
-            self.assertIn(tuple(res), [(200, 409), (404, 200)], res)
+            self.assertIn(tuple(res), [(200, 409), (200, 200), (409, 200)], res)
             est, rep = self.db('SELECT estado_paquete, id_repartidor FROM paquetes WHERE id_paquete=?', (pid,))[0]
             ultimo = self.db('SELECT estado_nuevo, id_repartidor FROM bitacora_movimientos WHERE id_paquete=? ORDER BY id_bitacora DESC LIMIT 1', (pid,))[0]
             self.assertEqual((est, rep), tuple(ultimo))
-            self.assertEqual((est, rep), ('ENTREGADO', 3) if res[0] == 200 else ('ASIGNADO', 4))
+            if res[0] == 200 and res[1] == 409:
+                self.assertEqual((est, rep), ('ENTREGADO', 3))
+            elif res[0] == 409 and res[1] == 200:
+                self.assertEqual((est, rep), ('ASIGNADO', 4))
 
     def test_liquidar_todo_concurrente_paga_una_vez(self):
         t = self.login('admin@bdo.com.mx')
@@ -1143,7 +1150,7 @@ class TestTiempo(Fase2):
     def test_reloj_python_y_sqlite_coinciden(self):
         t = self.tokens()
         pid = self.paq('EN_RUTA', 3)
-        self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/estatus', {'nuevo_estado': 'ENTREGADO'}, t['rep1'])[0], 200)
+        self.assertEqual(self.req('PATCH', f'/api/paquetes/{pid}/estatus', {'nuevo_estado': 'ENTREGADO'}, t['adm'])[0], 200)
         self.assertEqual(self.db("SELECT date(fecha_entrega) = date('now','localtime') AND date(fecha_entrega) = ? FROM paquetes WHERE id_paquete=?", (HOY(), pid))[0][0], 1)
         self.assertEqual(self.db("SELECT date(fecha_movimiento) FROM bitacora_movimientos WHERE id_paquete=?", (pid,))[0][0], HOY())
 
